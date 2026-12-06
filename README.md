@@ -22,7 +22,7 @@ Pour installer une **autre instance** :
 1. Créer un projet Supabase dédié à Ideon.
 2. Appliquer les fichiers de `supabase/migrations/` dans l’ordre de leur nom, chacun une seule fois.
 3. Copier `.env.example` dans `.env.local` et renseigner l’URL du projet et sa clé **publishable** (ou sa clé publique historique `anon`). Ne jamais placer une clé `service_role` ou une clé secrète dans une variable `VITE_*`.
-4. Dans Authentication → URL Configuration, déclarer l’URL de l’application et les URL de retour autorisées. Pour le développement : `http://127.0.0.1:5173/`. Configurer l’envoi d’e-mails pour un usage réel.
+4. Définir `VITE_AUTH_REDIRECT_URL` vers l’origine publique de l’application (par défaut `https://ideon-amber.vercel.app`) afin que les liens de confirmation et de récupération reviennent toujours sur le site hébergé, même pendant un essai local. Dans Authentication → URL Configuration, autoriser cette origine et, pour le développement, `http://127.0.0.1:5173/`. Configurer l’envoi d’e-mails pour un usage réel.
 5. Redémarrer Vite. L’application présente alors la connexion, l’inscription et la récupération de mot de passe.
 
 L’API REST est fournie par Supabase sous `https://<project-ref>.supabase.co/rest/v1/`. Les tables `projects` et `project_resources` sont accessibles avec une session utilisateur et des règles RLS par propriétaire. Retenir une idée change `retained` et conserve la même ligne dans la bibliothèque.

@@ -1,6 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./supabase";
+
+const authRedirectUrl =
+  import.meta.env.VITE_AUTH_REDIRECT_URL || "https://ideon-amber.vercel.app";
+
 export function Auth({
   onDemo,
   recovery = false,
@@ -32,7 +36,7 @@ export function Auth({
       }
       if (mode === "reset") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin,
+          redirectTo: authRedirectUrl,
         });
         if (error) throw error;
         setMessage(
@@ -42,7 +46,7 @@ export function Auth({
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: authRedirectUrl },
         });
         if (error) throw error;
         if (!data.session)
