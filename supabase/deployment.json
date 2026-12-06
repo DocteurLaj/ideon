@@ -1,0 +1,12 @@
+{
+  "projectRef": "mluxqztlvgrfcnwukeci",
+  "projectName": "Ideon",
+  "region": "eu-west-1",
+  "apiUrl": "https://mluxqztlvgrfcnwukeci.supabase.co",
+  "schemaAppliedVia": "Supabase SQL Editor",
+  "schemaFile": "supabase/migrations/20261205000100_create_ideon.sql",
+  "appliedOn": "2026-12-05",
+  "publicOceanMigration": "supabase/migrations/20261205000200_public_ocean.sql",
+  "publicOceanAppliedOn": "2026-12-06",
+  "note": "Applied to an empty dedicated project. Do not rerun the initial schema on this project."
+}

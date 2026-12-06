@@ -1,0 +1,15 @@
+node_modules/
+test-output.log
+build-output.log
+format-output.log
+dist/
+.env
+.env.*
+!.env.example
+*.local
+coverage/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+*.tsbuildinfo

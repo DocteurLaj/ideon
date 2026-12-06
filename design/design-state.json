@@ -1,0 +1,1106 @@
+{
+  "screens": {
+    "all": "1005:2",
+    "retained": "1006:15",
+    "detail": "1006:16",
+    "add": "1006:17"
+  },
+  "components": {
+    "Navigation / all": "1006:44",
+    "Navigation / retained": "1006:71",
+    "Bouton / Ajouter un projet / primary": "1006:101",
+    "Bouton / Retour aux projets / secondary": "1006:194",
+    "Projet / Carte": "1006:210",
+    "Bouton / Explorer la bibliothèque / secondary": "1006:377",
+    "Bouton / Voir les projets retenus / primary": "1006:428",
+    "Bouton / Ajouter une ressource / secondary": "1006:448",
+    "Bouton / Retirer de la sélection / secondary": "1006:453",
+    "Bouton / Joindre un document / secondary": "1006:484",
+    "Bouton / Ajouter un lien / secondary": "1006:489",
+    "Bouton / Annuler / secondary": "1006:495",
+    "Bouton / Ajouter le projet / primary": "1006:501"
+  },
+  "links": [
+    {
+      "id": "1006:26",
+      "destination": "1005:2"
+    },
+    {
+      "id": "1006:30",
+      "destination": "1006:15"
+    },
+    {
+      "id": "1006:53",
+      "destination": "1005:2"
+    },
+    {
+      "id": "1006:57",
+      "destination": "1006:15"
+    },
+    {
+      "id": "1006:102",
+      "destination": "1006:17"
+    },
+    {
+      "id": "1006:132",
+      "destination": "1006:17"
+    },
+    {
+      "id": "1006:162",
+      "destination": "1006:17"
+    },
+    {
+      "id": "1006:195",
+      "destination": "1005:2"
+    },
+    {
+      "id": "1006:250",
+      "destination": "1006:16"
+    },
+    {
+      "id": "1006:335",
+      "destination": "1006:16"
+    },
+    {
+      "id": "1006:378",
+      "destination": "1005:2"
+    },
+    {
+      "id": "1006:429",
+      "destination": "1006:15"
+    },
+    {
+      "id": "1006:496",
+      "destination": "1005:2"
+    },
+    {
+      "id": "1006:502",
+      "destination": "1005:2"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "1006:15",
+      "name": "Ideon · Projets retenus"
+    },
+    {
+      "id": "1006:16",
+      "name": "Ideon · Détail du projet"
+    },
+    {
+      "id": "1006:17",
+      "name": "Ideon · Ajouter un projet"
+    },
+    {
+      "id": "1006:18",
+      "name": "Navigation / all"
+    },
+    {
+      "id": "1006:19",
+      "name": "Navigation principale"
+    },
+    {
+      "id": "1006:20",
+      "name": "Logo Ideon"
+    },
+    {
+      "id": "1006:23",
+      "name": "ideon"
+    },
+    {
+      "id": "1006:24",
+      "name": "Bibliothèque"
+    },
+    {
+      "id": "1006:25",
+      "name": "Votre espace"
+    },
+    {
+      "id": "1006:26",
+      "name": "Tous les projets"
+    },
+    {
+      "id": "1006:27",
+      "name": "Tous les projets"
+    },
+    {
+      "id": "1006:28",
+      "name": "6"
+    },
+    {
+      "id": "1006:30",
+      "name": "Projets retenus"
+    },
+    {
+      "id": "1006:31",
+      "name": "Projets retenus"
+    },
+    {
+      "id": "1006:32",
+      "name": "3"
+    },
+    {
+      "id": "1006:34",
+      "name": "Bas de navigation"
+    },
+    {
+      "id": "1006:35",
+      "name": "Note de collection"
+    },
+    {
+      "id": "1006:36",
+      "name": "De l’idée au projet."
+    },
+    {
+      "id": "1006:37",
+      "name": "Gardez vos inspirations,\npuis choisissez celles\nqui méritent la suite."
+    },
+    {
+      "id": "1006:38",
+      "name": "Profil"
+    },
+    {
+      "id": "1006:39",
+      "name": "Avatar"
+    },
+    {
+      "id": "1006:40",
+      "name": "J"
+    },
+    {
+      "id": "1006:41",
+      "name": "Espace personnel"
+    },
+    {
+      "id": "1006:42",
+      "name": "Mon espace"
+    },
+    {
+      "id": "1006:43",
+      "name": "Collection personnelle"
+    },
+    {
+      "id": "1006:45",
+      "name": "Navigation / retained"
+    },
+    {
+      "id": "1006:46",
+      "name": "Navigation principale"
+    },
+    {
+      "id": "1006:47",
+      "name": "Logo Ideon"
+    },
+    {
+      "id": "1006:50",
+      "name": "ideon"
+    },
+    {
+      "id": "1006:51",
+      "name": "Bibliothèque"
+    },
+    {
+      "id": "1006:52",
+      "name": "Votre espace"
+    },
+    {
+      "id": "1006:53",
+      "name": "Tous les projets"
+    },
+    {
+      "id": "1006:54",
+      "name": "Tous les projets"
+    },
+    {
+      "id": "1006:55",
+      "name": "6"
+    },
+    {
+      "id": "1006:57",
+      "name": "Projets retenus"
+    },
+    {
+      "id": "1006:58",
+      "name": "Projets retenus"
+    },
+    {
+      "id": "1006:59",
+      "name": "3"
+    },
+    {
+      "id": "1006:61",
+      "name": "Bas de navigation"
+    },
+    {
+      "id": "1006:62",
+      "name": "Note de collection"
+    },
+    {
+      "id": "1006:63",
+      "name": "De l’idée au projet."
+    },
+    {
+      "id": "1006:64",
+      "name": "Gardez vos inspirations,\npuis choisissez celles\nqui méritent la suite."
+    },
+    {
+      "id": "1006:65",
+      "name": "Profil"
+    },
+    {
+      "id": "1006:66",
+      "name": "Avatar"
+    },
+    {
+      "id": "1006:67",
+      "name": "J"
+    },
+    {
+      "id": "1006:68",
+      "name": "Espace personnel"
+    },
+    {
+      "id": "1006:69",
+      "name": "Mon espace"
+    },
+    {
+      "id": "1006:70",
+      "name": "Collection personnelle"
+    },
+    {
+      "id": "1006:72",
+      "name": "Navigation"
+    },
+    {
+      "id": "1006:96",
+      "name": "Contenu / Votre bibliothèque"
+    },
+    {
+      "id": "1006:97",
+      "name": "En-tête"
+    },
+    {
+      "id": "1006:98",
+      "name": "Votre bibliothèque"
+    },
+    {
+      "id": "1006:99",
+      "name": "Bouton / Ajouter un projet / primary"
+    },
+    {
+      "id": "1006:100",
+      "name": "Ajouter un projet"
+    },
+    {
+      "id": "1006:102",
+      "name": "Ajouter un projet"
+    },
+    {
+      "id": "1006:105",
+      "name": "Navigation"
+    },
+    {
+      "id": "1006:129",
+      "name": "Contenu / Votre sélection"
+    },
+    {
+      "id": "1006:130",
+      "name": "En-tête"
+    },
+    {
+      "id": "1006:131",
+      "name": "Votre sélection"
+    },
+    {
+      "id": "1006:132",
+      "name": "Ajouter un projet"
+    },
+    {
+      "id": "1006:135",
+      "name": "Navigation"
+    },
+    {
+      "id": "1006:159",
+      "name": "Contenu / Tous les projets / Noma"
+    },
+    {
+      "id": "1006:160",
+      "name": "En-tête"
+    },
+    {
+      "id": "1006:161",
+      "name": "Tous les projets / Noma"
+    },
+    {
+      "id": "1006:162",
+      "name": "Ajouter un projet"
+    },
+    {
+      "id": "1006:165",
+      "name": "Navigation"
+    },
+    {
+      "id": "1006:189",
+      "name": "Contenu / Votre bibliothèque / Nouveau projet"
+    },
+    {
+      "id": "1006:190",
+      "name": "En-tête"
+    },
+    {
+      "id": "1006:191",
+      "name": "Votre bibliothèque / Nouveau projet"
+    },
+    {
+      "id": "1006:192",
+      "name": "Bouton / Retour aux projets / secondary"
+    },
+    {
+      "id": "1006:193",
+      "name": "Retour aux projets"
+    },
+    {
+      "id": "1006:195",
+      "name": "Retour aux projets"
+    },
+    {
+      "id": "1006:198",
+      "name": "Carte projet"
+    },
+    {
+      "id": "1006:199",
+      "name": "Visuel du projet"
+    },
+    {
+      "id": "1006:200",
+      "name": "Logo"
+    },
+    {
+      "id": "1006:201",
+      "name": "Signature"
+    },
+    {
+      "id": "1006:202",
+      "name": "Informations du projet"
+    },
+    {
+      "id": "1006:203",
+      "name": "Nom et statut"
+    },
+    {
+      "id": "1006:204",
+      "name": "Nom"
+    },
+    {
+      "id": "1006:205",
+      "name": "Statut"
+    },
+    {
+      "id": "1006:206",
+      "name": "Description"
+    },
+    {
+      "id": "1006:207",
+      "name": "Catégorie et ressources"
+    },
+    {
+      "id": "1006:208",
+      "name": "Catégorie"
+    },
+    {
+      "id": "1006:209",
+      "name": "Ressources"
+    },
+    {
+      "id": "1006:211",
+      "name": "Introduction"
+    },
+    {
+      "id": "1006:212",
+      "name": "Titre de bibliothèque"
+    },
+    {
+      "id": "1006:213",
+      "name": "Un océan d’idées.\nEt quelques belles prises."
+    },
+    {
+      "id": "1006:214",
+      "name": "Rassemblez vos inspirations. Gardez celles que vous voulez faire grandir."
+    },
+    {
+      "id": "1006:226",
+      "name": "Recherche et affichage"
+    },
+    {
+      "id": "1006:227",
+      "name": "Champ de recherche"
+    },
+    {
+      "id": "1006:230",
+      "name": "Rechercher un projet, une idée…"
+    },
+    {
+      "id": "1006:231",
+      "name": "Trier les projets"
+    },
+    {
+      "id": "1006:232",
+      "name": "Les plus récents d’abord"
+    },
+    {
+      "id": "1006:233",
+      "name": "Filtrer par catégorie"
+    },
+    {
+      "id": "1006:234",
+      "name": "Tous les projets  6"
+    },
+    {
+      "id": "1006:235",
+      "name": "Tous les projets  6"
+    },
+    {
+      "id": "1006:236",
+      "name": "Voyage"
+    },
+    {
+      "id": "1006:237",
+      "name": "Voyage"
+    },
+    {
+      "id": "1006:238",
+      "name": "Alimentation"
+    },
+    {
+      "id": "1006:239",
+      "name": "Alimentation"
+    },
+    {
+      "id": "1006:240",
+      "name": "Éducation"
+    },
+    {
+      "id": "1006:241",
+      "name": "Éducation"
+    },
+    {
+      "id": "1006:242",
+      "name": "Culture"
+    },
+    {
+      "id": "1006:243",
+      "name": "Culture"
+    },
+    {
+      "id": "1006:244",
+      "name": "Productivité"
+    },
+    {
+      "id": "1006:245",
+      "name": "Productivité"
+    },
+    {
+      "id": "1006:246",
+      "name": "Communauté"
+    },
+    {
+      "id": "1006:247",
+      "name": "Communauté"
+    },
+    {
+      "id": "1006:248",
+      "name": "Collection de projets"
+    },
+    {
+      "id": "1006:249",
+      "name": "Rangée de projets 1"
+    },
+    {
+      "id": "1006:250",
+      "name": "Projet / Noma"
+    },
+    {
+      "id": "1006:263",
+      "name": "Projet / Racines"
+    },
+    {
+      "id": "1006:275",
+      "name": "Projet / Luma"
+    },
+    {
+      "id": "1006:287",
+      "name": "Rangée de projets 2"
+    },
+    {
+      "id": "1006:288",
+      "name": "Projet / Sillage"
+    },
+    {
+      "id": "1006:300",
+      "name": "Projet / Tempo"
+    },
+    {
+      "id": "1006:312",
+      "name": "Projet / Atlas"
+    },
+    {
+      "id": "1006:324",
+      "name": "État de la collection"
+    },
+    {
+      "id": "1006:325",
+      "name": "6 projets dans votre océan d’idées"
+    },
+    {
+      "id": "1006:326",
+      "name": "3 projets retenus"
+    },
+    {
+      "id": "1006:327",
+      "name": "Introduction de sélection"
+    },
+    {
+      "id": "1006:328",
+      "name": "Des idées qui prennent le large."
+    },
+    {
+      "id": "1006:329",
+      "name": "Votre sélection pour la suite. Ces projets restent aussi dans votre bibliothèque."
+    },
+    {
+      "id": "1006:330",
+      "name": "Résumé de sélection"
+    },
+    {
+      "id": "1006:333",
+      "name": "3 projets retenus"
+    },
+    {
+      "id": "1006:334",
+      "name": "Projets à développer"
+    },
+    {
+      "id": "1006:335",
+      "name": "Projet / Noma"
+    },
+    {
+      "id": "1006:348",
+      "name": "Projet / Racines"
+    },
+    {
+      "id": "1006:360",
+      "name": "Projet / Luma"
+    },
+    {
+      "id": "1006:372",
+      "name": "Prochaine étape"
+    },
+    {
+      "id": "1006:373",
+      "name": "Une sélection, pas encore un engagement."
+    },
+    {
+      "id": "1006:374",
+      "name": "Prenez le temps de préciser chaque projet : le besoin, les premières pistes\net les ressources utiles. Vous pouvez retirer une idée de votre sélection à tout moment."
+    },
+    {
+      "id": "1006:375",
+      "name": "Bouton / Explorer la bibliothèque / secondary"
+    },
+    {
+      "id": "1006:376",
+      "name": "Explorer la bibliothèque"
+    },
+    {
+      "id": "1006:378",
+      "name": "Explorer la bibliothèque"
+    },
+    {
+      "id": "1006:381",
+      "name": "Illustration de sélection"
+    },
+    {
+      "id": "1006:393",
+      "name": "Présentation de Noma"
+    },
+    {
+      "id": "1006:394",
+      "name": "Logo Noma"
+    },
+    {
+      "id": "1006:395",
+      "name": "nóma"
+    },
+    {
+      "id": "1006:396",
+      "name": "partir tout près"
+    },
+    {
+      "id": "1006:397",
+      "name": "Titre et description courte"
+    },
+    {
+      "id": "1006:398",
+      "name": "Noma"
+    },
+    {
+      "id": "1006:399",
+      "name": "Explorer près de chez soi, autrement."
+    },
+    {
+      "id": "1006:400",
+      "name": "Voyage     •     Ajouté le 2 décembre 2026"
+    },
+    {
+      "id": "1006:401",
+      "name": "Projet retenu"
+    },
+    {
+      "id": "1006:402",
+      "name": "Projet retenu"
+    },
+    {
+      "id": "1006:403",
+      "name": "Contenu détaillé"
+    },
+    {
+      "id": "1006:404",
+      "name": "Description"
+    },
+    {
+      "id": "1006:405",
+      "name": "L’idée"
+    },
+    {
+      "id": "1006:406",
+      "name": "Noma aide à trouver des escapades accessibles en quelques heures,\nsans prendre l’avion. L’application rassemble des itinéraires locaux,\ndes adresses indépendantes et des conseils partagés par les habitants."
+    },
+    {
+      "id": "1006:408",
+      "name": "Le besoin"
+    },
+    {
+      "id": "1006:409",
+      "name": "On a parfois envie de partir sans savoir où aller. Les bonnes adresses\nproches de chez soi restent dispersées entre des cartes, des notes\net les recommandations des amis."
+    },
+    {
+      "id": "1006:410",
+      "name": "Premières pistes"
+    },
+    {
+      "id": "1006:411",
+      "name": "Des itinéraires selon le temps disponible et le budget."
+    },
+    {
+      "id": "1006:413",
+      "name": "Des itinéraires selon le temps disponible et le budget."
+    },
+    {
+      "id": "1006:414",
+      "name": "Une carte pour enregistrer ses prochaines escapades."
+    },
+    {
+      "id": "1006:416",
+      "name": "Une carte pour enregistrer ses prochaines escapades."
+    },
+    {
+      "id": "1006:417",
+      "name": "Des recommandations locales, documentées et faciles à retrouver."
+    },
+    {
+      "id": "1006:419",
+      "name": "Des recommandations locales, documentées et faciles à retrouver."
+    },
+    {
+      "id": "1006:421",
+      "name": "Une première version pourrait se concentrer sur une seule région."
+    },
+    {
+      "id": "1006:422",
+      "name": "Ressources et sélection"
+    },
+    {
+      "id": "1006:423",
+      "name": "Statut de sélection"
+    },
+    {
+      "id": "1006:424",
+      "name": "Cette idée est retenue"
+    },
+    {
+      "id": "1006:425",
+      "name": "Vous la retrouverez dans votre sélection\npour préparer son développement."
+    },
+    {
+      "id": "1006:426",
+      "name": "Bouton / Voir les projets retenus / primary"
+    },
+    {
+      "id": "1006:427",
+      "name": "Voir les projets retenus"
+    },
+    {
+      "id": "1006:429",
+      "name": "Voir les projets retenus"
+    },
+    {
+      "id": "1006:432",
+      "name": "Ressources du projet"
+    },
+    {
+      "id": "1006:433",
+      "name": "Ressources"
+    },
+    {
+      "id": "1006:434",
+      "name": "Note d’intention.pdf"
+    },
+    {
+      "id": "1006:435",
+      "name": "Note d’intention.pdf"
+    },
+    {
+      "id": "1006:436",
+      "name": "Document PDF  /  1,2 Mo"
+    },
+    {
+      "id": "1006:437",
+      "name": "Premiers itinéraires.pdf"
+    },
+    {
+      "id": "1006:438",
+      "name": "Premiers itinéraires.pdf"
+    },
+    {
+      "id": "1006:439",
+      "name": "Document PDF  /  840 Ko"
+    },
+    {
+      "id": "1006:440",
+      "name": "Carte des lieux repérés"
+    },
+    {
+      "id": "1006:441",
+      "name": "Carte des lieux repérés"
+    },
+    {
+      "id": "1006:442",
+      "name": "Lien  /  Google Maps"
+    },
+    {
+      "id": "1006:443",
+      "name": "Inspirations et références"
+    },
+    {
+      "id": "1006:444",
+      "name": "Inspirations et références"
+    },
+    {
+      "id": "1006:445",
+      "name": "Lien  /  Notion"
+    },
+    {
+      "id": "1006:446",
+      "name": "Bouton / Ajouter une ressource / secondary"
+    },
+    {
+      "id": "1006:447",
+      "name": "Ajouter une ressource"
+    },
+    {
+      "id": "1006:449",
+      "name": "Ajouter une ressource"
+    },
+    {
+      "id": "1006:451",
+      "name": "Bouton / Retirer de la sélection / secondary"
+    },
+    {
+      "id": "1006:452",
+      "name": "Retirer de la sélection"
+    },
+    {
+      "id": "1006:454",
+      "name": "Retirer de la sélection"
+    },
+    {
+      "id": "1006:456",
+      "name": "Introduction ajout"
+    },
+    {
+      "id": "1006:457",
+      "name": "Une nouvelle idée à l’horizon."
+    },
+    {
+      "id": "1006:458",
+      "name": "Une phrase suffit pour commencer. Vous pourrez enrichir votre projet plus tard."
+    },
+    {
+      "id": "1006:459",
+      "name": "Formulaire et aide"
+    },
+    {
+      "id": "1006:460",
+      "name": "Formulaire de projet"
+    },
+    {
+      "id": "1006:461",
+      "name": "Nom du projet *"
+    },
+    {
+      "id": "1006:462",
+      "name": "Nom du projet *"
+    },
+    {
+      "id": "1006:463",
+      "name": "Champ / Nom du projet *"
+    },
+    {
+      "id": "1006:464",
+      "name": "Ex. : Noma"
+    },
+    {
+      "id": "1006:465",
+      "name": "Description *"
+    },
+    {
+      "id": "1006:466",
+      "name": "Description *"
+    },
+    {
+      "id": "1006:467",
+      "name": "Champ / Description *"
+    },
+    {
+      "id": "1006:468",
+      "name": "Quel problème voulez-vous résoudre ?\nPour qui, et avec quelle idée de solution ?"
+    },
+    {
+      "id": "1006:469",
+      "name": "Catégorie"
+    },
+    {
+      "id": "1006:470",
+      "name": "Catégorie"
+    },
+    {
+      "id": "1006:471",
+      "name": "Champ / Catégorie"
+    },
+    {
+      "id": "1006:472",
+      "name": "Choisir une catégorie"
+    },
+    {
+      "id": "1006:473",
+      "name": "Image du projet"
+    },
+    {
+      "id": "1006:474",
+      "name": "Image ou logo"
+    },
+    {
+      "id": "1006:475",
+      "name": "Zone d’import de fichier"
+    },
+    {
+      "id": "1006:476",
+      "name": "Choisir une image"
+    },
+    {
+      "id": "1006:477",
+      "name": "ou glisser un fichier ici"
+    },
+    {
+      "id": "1006:478",
+      "name": "PNG, JPG ou SVG  /  5 Mo maximum"
+    },
+    {
+      "id": "1006:479",
+      "name": "Ressources facultatives"
+    },
+    {
+      "id": "1006:480",
+      "name": "Ressources (facultatif)"
+    },
+    {
+      "id": "1006:481",
+      "name": "Ajouter des ressources"
+    },
+    {
+      "id": "1006:482",
+      "name": "Bouton / Joindre un document / secondary"
+    },
+    {
+      "id": "1006:483",
+      "name": "Joindre un document"
+    },
+    {
+      "id": "1006:485",
+      "name": "Joindre un document"
+    },
+    {
+      "id": "1006:487",
+      "name": "Bouton / Ajouter un lien / secondary"
+    },
+    {
+      "id": "1006:488",
+      "name": "Ajouter un lien"
+    },
+    {
+      "id": "1006:490",
+      "name": "Ajouter un lien"
+    },
+    {
+      "id": "1006:492",
+      "name": "Actions du formulaire"
+    },
+    {
+      "id": "1006:493",
+      "name": "Bouton / Annuler / secondary"
+    },
+    {
+      "id": "1006:494",
+      "name": "Annuler"
+    },
+    {
+      "id": "1006:496",
+      "name": "Annuler"
+    },
+    {
+      "id": "1006:499",
+      "name": "Bouton / Ajouter le projet / primary"
+    },
+    {
+      "id": "1006:500",
+      "name": "Ajouter le projet"
+    },
+    {
+      "id": "1006:502",
+      "name": "Ajouter le projet"
+    },
+    {
+      "id": "1006:505",
+      "name": "Conseils pour commencer"
+    },
+    {
+      "id": "1006:506",
+      "name": "Laissez de la place\naux idées imparfaites."
+    },
+    {
+      "id": "1006:507",
+      "name": "Pas besoin d’un dossier complet.\nIdeon est aussi là pour conserver\nles idées encore en cours de route."
+    },
+    {
+      "id": "1006:509",
+      "name": "Un nom pour la retrouver.\nUne description pour s’en souvenir.\nDes ressources pour aller plus loin."
+    },
+    {
+      "id": "1006:510",
+      "name": "Les champs marqués * sont obligatoires."
+    }
+  ],
+  "tokens": {
+    "ocean": "S:c337b07f10ecb8f3d71011824740de1c14f39ef0,",
+    "teal": "S:708ba23ac56dad5cef8b521f4d750b67e3d3c62b,",
+    "muted": "S:2e6cf7ca72fee59c261fc2aaf1acef91fd1adea2,",
+    "ice": "S:094be55cfe9e045a61c961fd4d32866925264e60,",
+    "white": "S:5d6efcb2819023c5d4b8b9e3019313cde430da7c,",
+    "line": "S:956f3302f1023056d4208937baadc7a75e609f70,",
+    "wash": "S:a38c7ca07c05104ef111c6efbd350e319f3e1386,"
+  },
+  "styles": {
+    "Titre": "S:fcec48931d1996bc7632fbb6f6b3288fe99908e4,",
+    "Sous-titre": "S:815f62ef17949f164f2103da9efb37ef5914ed74,",
+    "Corps": "S:1359c6607a3fede54c6a35ba4beb3bc72b61d488,",
+    "Petit": "S:a05577d23a720f267a36f68b321fd9fdc7c64b50,"
+  },
+  "cardComponent": "1006:210",
+  "cardPropertyKeys": {
+    "Catégorie": "Catégorie#1006:5",
+    "Description": "Description#1006:4",
+    "Logo": "Logo#1006:0",
+    "Nom": "Nom#1006:2",
+    "Ressources": "Ressources#1006:6",
+    "Signature": "Signature#1006:1",
+    "Statut": "Statut#1006:3"
+  },
+  "projects": [
+    {
+      "name": "Noma",
+      "logo": "nóma",
+      "signature": "partir tout près",
+      "description": "Des escapades locales, pensées pour\nexplorer sans partir loin.",
+      "category": "Voyage",
+      "resources": 4,
+      "color": "#E3F1EF",
+      "ink": "#277B74",
+      "retained": true
+    },
+    {
+      "name": "Racines",
+      "logo": "racines",
+      "signature": "cultiver le lien",
+      "description": "Relier les producteurs de proximité\nà celles et ceux qui cuisinent.",
+      "category": "Alimentation",
+      "resources": 3,
+      "color": "#EEF1DF",
+      "ink": "#63753B",
+      "retained": true
+    },
+    {
+      "name": "Luma",
+      "logo": "luma",
+      "signature": "apprendre à son rythme",
+      "description": "Un compagnon de révision qui rend\nles petites victoires visibles.",
+      "category": "Éducation",
+      "resources": 5,
+      "color": "#ECE9F5",
+      "ink": "#79649B",
+      "retained": true
+    },
+    {
+      "name": "Sillage",
+      "logo": "sillage",
+      "signature": "les histoires restent",
+      "description": "Un carnet partagé pour conserver\nles histoires de toute une famille.",
+      "category": "Culture",
+      "resources": 2,
+      "color": "#E6EDF5",
+      "ink": "#577898",
+      "retained": false
+    },
+    {
+      "name": "Tempo",
+      "logo": "tempo",
+      "signature": "faire place à l’essentiel",
+      "description": "Organiser ses journées autour de\nson énergie, plutôt que de l’horloge.",
+      "category": "Productivité",
+      "resources": 3,
+      "color": "#FAEDDD",
+      "ink": "#A27B40",
+      "retained": false
+    },
+    {
+      "name": "Atlas",
+      "logo": "atlas",
+      "signature": "des talents qui se rencontrent",
+      "description": "Trouver des partenaires locaux\npour donner vie à un projet.",
+      "category": "Communauté",
+      "resources": 1,
+      "color": "#E4EFF2",
+      "ink": "#3C798D",
+      "retained": false
+    }
+  ],
+  "validation": {
+    "fourScreensVisuallyReviewed": true,
+    "font": "Manrope",
+    "clippedIssueCount": 0,
+    "prototypeScope": "Navigation between the four mockup screens; form submission and project selection are visual mockups.",
+    "previewDirectory": "C:\\Users\\lajay\\OneDrive\\Documentos\\ChatGPT\\Ideon\\design",
+    "date": "2026-12-05",
+    "transport": "native mcp__figagent",
+    "overflowIssueCount": 0
+  }
+}
