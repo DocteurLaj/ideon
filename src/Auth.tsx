@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { supabase } from "./supabase";
+import { supabase, leaveAuthLink } from "./supabase";
 
 const authRedirectUrl =
   import.meta.env.VITE_AUTH_REDIRECT_URL || "https://ideon-amber.vercel.app";
@@ -8,9 +8,11 @@ const authRedirectUrl =
 export function Auth({
   onDemo,
   recovery = false,
+  invited = false,
 }: {
   onDemo: () => void;
   recovery?: boolean;
+  invited?: boolean;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "reset">(
     recovery ? "reset" : "login",
@@ -30,8 +32,7 @@ export function Auth({
       if (recovery) {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
-        window.location.hash = "projects";
-        window.location.reload();
+        leaveAuthLink();
         return;
       }
       if (mode === "reset") {
@@ -99,22 +100,26 @@ export function Auth({
       <section className="auth-panel">
         <div className="auth-box">
           <h2>
-            {recovery
-              ? "Un nouveau départ."
-              : mode === "signup"
-                ? "Bienvenue dans votre espace."
-                : mode === "reset"
-                  ? "Retrouver votre accès."
-                  : "Heureux de vous retrouver."}
+            {invited
+              ? "Bienvenue à bord."
+              : recovery
+                ? "Un nouveau départ."
+                : mode === "signup"
+                  ? "Bienvenue dans votre espace."
+                  : mode === "reset"
+                    ? "Retrouver votre accès."
+                    : "Heureux de vous retrouver."}
           </h2>
           <p className="muted">
-            {recovery
-              ? "Choisissez votre nouveau mot de passe."
-              : mode === "signup"
-                ? "Créez un compte pour retrouver vos projets sur tous vos appareils."
-                : mode === "reset"
-                  ? "Nous vous enverrons un lien par e-mail."
-                  : "Connectez-vous pour retrouver votre collection."}
+            {invited
+              ? "Vous avez été invité dans un espace Ideon. Choisissez un mot de passe pour votre compte."
+              : recovery
+                ? "Choisissez votre nouveau mot de passe."
+                : mode === "signup"
+                  ? "Créez un compte pour retrouver vos projets sur tous vos appareils."
+                  : mode === "reset"
+                    ? "Nous vous enverrons un lien par e-mail."
+                    : "Connectez-vous pour retrouver votre collection."}
           </p>
           <form onSubmit={submit}>
             {!recovery && (

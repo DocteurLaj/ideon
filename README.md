@@ -45,7 +45,12 @@ Le contenu est nettoyé à l’enregistrement et à l’affichage (`src/rich-tex
 
 ## Espaces privés
 
-Un utilisateur crée un espace (nom et logo modifiables) et invite des collaborateurs par e-mail. L’invité retrouve l’invitation en se connectant avec cette adresse ; un lien `#invitation/<id>` est aussi copié pour lui être envoyé. Aucun e-mail n’est envoyé automatiquement pour l’instant : il faudrait une Edge Function avec une clé serveur.
+Un utilisateur crée un espace (nom et logo modifiables) et invite des collaborateurs par e-mail. L’invitation est enregistrée, puis l’Edge Function `space-invite-email` envoie l’e-mail avec l’envoi configuré dans Supabase Auth (elle vérifie d’abord que l’appelant gère l’espace ; la clé serveur ne quitte jamais Supabase) :
+
+- adresse sans compte : e-mail **Invite user**. En ouvrant le lien, la personne choisit son mot de passe puis arrive sur l’invitation ;
+- compte existant : e-mail **Magic Link**, qui la connecte et ouvre l’invitation.
+
+Le lien revient sur `https://ideon-amber.vercel.app/?invitation=<id>` : ajouter `https://ideon-amber.vercel.app/**` dans Authentication → URL Configuration → Redirect URLs (sinon la personne arrive sur l’accueil et retrouve l’invitation dans « Mes espaces privés »). Les modèles **Invite user** et **Magic Link** se traduisent dans Authentication → Emails ; le modèle d’invitation peut afficher `{{ .Data.ideon_space }}` (nom de l’espace) et `{{ .Data.ideon_invited_by }}`. Si l’envoi échoue, l’invitation reste valable et son lien peut être copié ou l’e-mail renvoyé depuis les réglages de l’espace. En démo, aucun e-mail n’est envoyé.
 
 Chaque membre a un rôle prédéfini (Lecteur, Contributeur, Éditeur, Administrateur) et des droits ajustables un par un : ajouter des projets, modifier tous les projets, retenir, repêcher depuis l’océan, publier dans l’océan, gérer l’espace et les membres. Le créateur a tous les droits ; lui seul peut supprimer l’espace, et personne ne peut modifier ou retirer son rôle. L’auteur d’un projet peut toujours le modifier et le déplacer entre sa bibliothèque et ses espaces. Dans un espace, « Retenu » est une sélection partagée par l’équipe.
 

@@ -52,6 +52,8 @@ export interface SpacesApi {
     rights: SpaceRights,
   ): Promise<SpaceInvitation>;
   revokeInvitation(id: string): Promise<void>;
+  /** Envoie l’e-mail d’invitation ; `false` si l’envoi n’existe pas (démo). */
+  sendInvitationEmail(id: string): Promise<boolean>;
   received(): Promise<ReceivedInvitation[]>;
   accept(id: string): Promise<string>;
   decline(id: string): Promise<void>;
@@ -193,6 +195,9 @@ export const demoSpaces: SpacesApi = {
       invitations: [...s.invitations, invitation],
     }));
     return invitation;
+  },
+  async sendInvitationEmail() {
+    return false;
   },
   async revokeInvitation(id) {
     await writeState((s) => ({
@@ -406,6 +411,22 @@ export function createCloudSpaces(userId: string): SpacesApi {
           ? new Error("Cette adresse a déjà une invitation en attente.")
           : dbError(error);
       return data as SpaceInvitation;
+    },
+    async sendInvitationEmail(id) {
+      const { data, error } = await db.functions.invoke<{
+        sent?: boolean;
+        error?: string;
+      }>("space-invite-email", { body: { invitation_id: id } });
+      if (error) {
+        let message = "L’e-mail d’invitation n’a pas pu être envoyé.";
+        const ctx = (error as { context?: Response }).context;
+        if (ctx && typeof ctx.json === "function") {
+          const body = await ctx.json().catch(() => null);
+          if (body?.error) message = body.error;
+        }
+        throw new Error(message);
+      }
+      return data?.sent === true;
     },
     async revokeInvitation(id) {
       const { error } = await db

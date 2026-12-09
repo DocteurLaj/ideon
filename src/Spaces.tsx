@@ -731,8 +731,23 @@ export function SpaceSettings({
       setRole("contributor");
       setRights(roleRights.contributor);
       await load();
-      await copy(inv.id);
+      await sendEmail(inv.id, inv.email, true);
     });
+  }
+  async function sendEmail(id: string, to: string, fallback = false) {
+    try {
+      if (await api.sendInvitationEmail(id)) {
+        notify(`Invitation envoyée par e-mail à ${to}.`);
+        return;
+      }
+      await copy(id);
+    } catch (e) {
+      if (!fallback) throw e;
+      notify(
+        `${errorMessage(e)} L’invitation est enregistrée : copiez son lien pour l’envoyer vous-même.`,
+        true,
+      );
+    }
   }
   const spaceProjects = projects.filter((p) => p.space_id === space.id);
   return (
@@ -835,9 +850,9 @@ export function SpaceSettings({
         <section className="panel settings-invite">
           <h2>Inviter un collaborateur</h2>
           <p className="muted">
-            La personne rejoint l’espace en se connectant à Ideon avec cette
-            adresse : l’invitation l’y attend. Un lien est aussi copié pour que
-            vous puissiez le lui envoyer.
+            {demo
+              ? "En démo, aucun e-mail n’est envoyé : un lien est copié pour que vous puissiez le transmettre."
+              : "La personne reçoit un e-mail avec un lien pour rejoindre l’espace. Si elle n’a pas encore de compte, elle choisit son mot de passe en arrivant."}
           </p>
           <form onSubmit={invite}>
             <label>
@@ -884,6 +899,21 @@ export function SpaceSettings({
                       </span>
                     </div>
                     <div className="row-actions">
+                      {!demo && (
+                        <button
+                          className="icon-button"
+                          title="Renvoyer l’e-mail d’invitation"
+                          aria-label={`Renvoyer l’e-mail à ${inv.email}`}
+                          disabled={!!busy}
+                          onClick={() =>
+                            void run(`mail-${inv.id}`, () =>
+                              sendEmail(inv.id, inv.email),
+                            )
+                          }
+                        >
+                          <Mail size={16} />
+                        </button>
+                      )}
                       <button
                         className="icon-button"
                         title="Copier le lien d’invitation"

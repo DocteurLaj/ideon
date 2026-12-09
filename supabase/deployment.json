@@ -12,5 +12,6 @@
   "companyPicksMigration": "supabase/migrations/20261206000100_company_picks.sql",
   "privateSpacesMigration": "supabase/migrations/20261209000100_private_spaces.sql",
   "privateSpacesAppliedOn": "2026-12-09",
-  "privateSpacesNote": "Applied via Supabase MCP. Replaces company_picks (dropped, 1 pick discarded) with space_picks."
+  "privateSpacesNote": "Applied via Supabase MCP. Replaces company_picks (dropped, 1 pick discarded) with space_picks.",
+  "inviteEmailFunction": "supabase/functions/space-invite-email (deployed 2026-12-09, verify_jwt true)"
 }

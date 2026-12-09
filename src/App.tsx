@@ -28,7 +28,13 @@ import {
 import { Auth, BrandMark, Waves } from "./Auth";
 import { Ocean } from "./Ocean";
 import { VisibilityPanel } from "./VisibilityPanel";
-import { supabase, isConfigured } from "./supabase";
+import {
+  supabase,
+  isConfigured,
+  authLinkType,
+  linkedInvitation,
+  leaveAuthLink,
+} from "./supabase";
 import { createCloudRepository, demoRepository } from "./repository";
 import type { Repository } from "./repository";
 import { createCloudSpaces, demoSpaces } from "./spaces-api";
@@ -95,7 +101,8 @@ export function App() {
   const [user, setUser] = useState<User | null>(null),
     [authReady, setAuthReady] = useState(!isConfigured),
     [demo, setDemo] = useState(!isConfigured),
-    [recovery, setRecovery] = useState(false),
+    // Un nouvel invité arrive connecté mais sans mot de passe : il en choisit un.
+    [recovery, setRecovery] = useState(authLinkType === "invite"),
     [spaces, setSpaces] = useState<Space[]>([]),
     [spacesReady, setSpacesReady] = useState(false);
   useEffect(() => {
@@ -140,6 +147,10 @@ export function App() {
     void reloadSpaces().catch(() => {});
   }, [reloadSpaces]);
   useEffect(() => {
+    // Arrivée depuis un e-mail d’invitation d’un compte existant.
+    if (user && !recovery && linkedInvitation) leaveAuthLink();
+  }, [user, recovery]);
+  useEffect(() => {
     // L’ancienne sélection commune est remplacée par les espaces privés.
     if (route === "picked") window.location.replace("#spaces");
   }, [route]);
@@ -165,6 +176,7 @@ export function App() {
     return (
       <Auth
         recovery={recovery}
+        invited={authLinkType === "invite"}
         onDemo={() => {
           setDemo(true);
           go("projects");
