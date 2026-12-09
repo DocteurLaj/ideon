@@ -8,6 +8,7 @@ export type OceanProject = Pick<
   | "id"
   | "name"
   | "description"
+  | "description_doc"
   | "category"
   | "palette"
   | "tagline"
@@ -19,6 +20,22 @@ export type OceanResource = Pick<
   Resource,
   "id" | "title" | "kind" | "url" | "storage_path" | "mime_type" | "size_bytes"
 >;
+
+export function toOcean(project: Project): OceanProject {
+  return {
+    id: project.id,
+    name: project.name,
+    description: project.description,
+    description_doc: project.description_doc ?? null,
+    category: project.category,
+    palette: project.palette,
+    tagline: project.tagline,
+    logo_path: project.logo_path,
+    created_at: project.created_at,
+    updated_at: project.updated_at,
+  };
+}
+
 export async function listOcean(
   demo: boolean,
   query: string,
@@ -30,13 +47,9 @@ export async function listOcean(
     const items = (await demoRepository.list()).filter(
       (p) => p.is_public && (!id || p.id === id),
     );
-    return filterProjects(
-      items,
-      query,
-      category || "Toutes",
-      false,
-      "newest",
-    ).slice(offset, offset + 25);
+    return filterProjects(items, query, category || "Toutes", false, "newest")
+      .slice(offset, offset + 25)
+      .map(toOcean);
   }
   if (!supabase) throw new Error("La connexion à l’océan est indisponible.");
   const { data, error } = await supabase.rpc("ocean_projects", {
@@ -49,8 +62,9 @@ export async function listOcean(
     throw new Error(
       "Impossible de charger l’océan. Réessayez dans quelques instants.",
     );
-  return data as OceanProject[];
+  return (data ?? []) as OceanProject[];
 }
+
 export async function oceanResources(
   demo: boolean,
   id: string,

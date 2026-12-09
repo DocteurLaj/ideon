@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Globe,
   LayoutGrid,
   Search,
+  Users,
   FileText,
   Link2,
   Download,
@@ -13,6 +14,10 @@ import {
 import { BrandMark, Waves } from "./Auth";
 import { categories, normalizeLink, readableSize } from "./domain";
 import { listOcean, oceanResources, oceanAsset } from "./ocean-api";
+import { RichView } from "./RichText";
+import { PickToSpaces } from "./Spaces";
+import type { SpacesApi } from "./spaces-api";
+import type { Space } from "./domain";
 import type { OceanProject, OceanResource } from "./ocean-api";
 
 function usePublicAsset(demo: boolean, path: string | null) {
@@ -45,7 +50,7 @@ function usePublicAsset(demo: boolean, path: string | null) {
   }, [demo, path]);
   return url;
 }
-function OceanVisual({
+export function OceanVisual({
   project,
   demo,
 }: {
@@ -121,10 +126,14 @@ export function Ocean({
   demo,
   signedIn,
   id,
+  spaces,
+  spacesApi,
 }: {
   demo: boolean;
   signedIn: boolean;
   id?: string;
+  spaces: Space[];
+  spacesApi: SpacesApi | null;
 }) {
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState(""),
@@ -134,6 +143,11 @@ export function Ocean({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
+  const member = signedIn || demo;
+  const resolveAsset = useCallback(
+    (path: string) => oceanAsset(demo, path),
+    [demo],
+  );
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -153,7 +167,9 @@ export function Ocean({
             setProjects([]);
             setResources([]);
             setError(
-              e instanceof Error ? e.message : "L’océan est indisponible.",
+              e instanceof Error
+                ? e.message
+                : "Les projets sont indisponibles.",
             );
           }
         } finally {
@@ -167,6 +183,15 @@ export function Ocean({
     };
   }, [demo, query, category, offset, id, retry]);
   const current = id ? projects[0] : undefined;
+  const pick = (p: OceanProject) => (
+    <PickToSpaces
+      projectId={p.id}
+      projectName={p.name}
+      spaces={spaces}
+      api={spacesApi}
+      signedIn={member}
+    />
+  );
   return (
     <div className="app-shell ocean-shell">
       <aside className="sidebar">
@@ -177,14 +202,24 @@ export function Ocean({
         <div className="sidebar-content">
           <p className="nav-label">Un espace d’inspiration</p>
           <nav aria-label="Navigation principale">
-            <a className="active" href="#ocean" aria-current="page">
+            <a
+              className={!id ? "active" : ""}
+              href="#ocean"
+              aria-current={!id ? "page" : undefined}
+            >
               <Globe size={18} />
               L’océan
             </a>
             <a href="#projects">
               <LayoutGrid size={18} />
-              {signedIn || demo ? "Ma bibliothèque" : "Me connecter"}
+              {member ? "Ma bibliothèque" : "Me connecter"}
             </a>
+            {member && (
+              <a href="#spaces">
+                <Users size={18} />
+                Mes espaces privés
+              </a>
+            )}
           </nav>
         </div>
         <div className="sidebar-footer">
@@ -202,11 +237,8 @@ export function Ocean({
           <span>
             {id ? "L’océan / Fiche publique" : "L’océan / Projets publics"}
           </span>
-          <a
-            className="button primary"
-            href={signedIn || demo ? "#new" : "#projects"}
-          >
-            {signedIn || demo ? "Ajouter mon idée" : "Partager une idée"}
+          <a className="button primary" href={member ? "#new" : "#projects"}>
+            {member ? "Ajouter mon idée" : "Partager une idée"}
           </a>
         </header>
         {demo && (
@@ -238,7 +270,8 @@ export function Ocean({
                 </h1>
                 <p>
                   Explorez les projets partagés, leurs inspirations et leurs
-                  ressources.
+                  ressources. Repêchez les plus prometteurs dans vos espaces
+                  privés.
                 </p>
               </div>
               <div className="hero-wave">
@@ -310,16 +343,21 @@ export function Ocean({
                 <div>
                   <span className="ocean-eyebrow">
                     <Globe size={16} />
-                    Projet public · {current.category}
+                    {`Projet public · ${current.category}`}
                   </span>
                   <h1>{current.name}</h1>
                   <p>{current.tagline}</p>
+                  {pick(current)}
                 </div>
               </section>
               <div className="detail-layout">
                 <section className="panel project-description">
                   <h2>L’idée</h2>
-                  <p>{current.description}</p>
+                  <RichView
+                    doc={current.description_doc}
+                    fallbackText={current.description}
+                    resolveAsset={resolveAsset}
+                  />
                 </section>
                 <aside className="panel resources-panel">
                   <h2>Ressources partagées</h2>
@@ -370,6 +408,7 @@ export function Ocean({
                         <Globe size={13} /> Public
                       </span>
                     </div>
+                    {pick(p)}
                   </div>
                 </article>
               ))}
@@ -414,9 +453,7 @@ export function Ocean({
                 : "Publiez un projet depuis votre bibliothèque pour lui donner de la visibilité."}
             </p>
             <a className="button primary" href="#projects">
-              {signedIn || demo
-                ? "Ma bibliothèque"
-                : "Me connecter pour contribuer"}
+              {member ? "Ma bibliothèque" : "Me connecter pour contribuer"}
             </a>
           </section>
         )}

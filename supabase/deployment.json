@@ -8,5 +8,9 @@
   "appliedOn": "2026-12-05",
   "publicOceanMigration": "supabase/migrations/20261205000200_public_ocean.sql",
   "publicOceanAppliedOn": "2026-12-06",
-  "note": "Applied to an empty dedicated project. Do not rerun the initial schema on this project."
+  "note": "Applied to an empty dedicated project. Do not rerun the initial schema on this project.",
+  "companyPicksMigration": "supabase/migrations/20261206000100_company_picks.sql",
+  "privateSpacesMigration": "supabase/migrations/20261209000100_private_spaces.sql",
+  "privateSpacesAppliedOn": "2026-12-09",
+  "privateSpacesNote": "Applied via Supabase MCP. Replaces company_picks (dropped, 1 pick discarded) with space_picks."
 }

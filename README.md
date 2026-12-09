@@ -37,6 +37,22 @@ La route `#ocean` est accessible sans compte : recherche sans accents, catégori
 
 L’interface génère des liens de fichiers de 60 secondes dans l’océan, contre 10 minutes dans l’espace personnel. Après retrait, les liens déjà générés restent utilisables jusqu’à expiration ; une copie déjà téléchargée ne peut pas être récupérée. Le mode démonstration possède un océan local distinct, jamais publié sur Supabase.
 
+## Description enrichie
+
+La description d’un projet s’écrit dans un mini éditeur (Tiptap) : titres, paragraphes, gras/italique/souligné/barré, listes, citations, séparateurs, liens, couleurs d’une palette fixe et images. Le document est enregistré en JSON dans `projects.description_doc` ; `description` garde le texte brut pour la recherche et les cartes. Les anciennes descriptions s’affichent telles quelles.
+
+Le contenu est nettoyé à l’enregistrement et à l’affichage (`src/rich-text.ts`) : seuls les éléments connus sont gardés, les liens doivent être HTTP(S), les couleurs appartenir à la palette, et une image n’est conservée que par son chemin privé `<auteur>/<projet>/inline/<fichier>`. Son adresse temporaire est recalculée à chaque affichage. Les images ajoutées sont envoyées seulement à l’enregistrement ; celles retirées de la description sont supprimées du stockage. Elles deviennent publiques avec le projet lorsqu’il est dans l’océan.
+
+## Espaces privés
+
+Un utilisateur crée un espace (nom et logo modifiables) et invite des collaborateurs par e-mail. L’invité retrouve l’invitation en se connectant avec cette adresse ; un lien `#invitation/<id>` est aussi copié pour lui être envoyé. Aucun e-mail n’est envoyé automatiquement pour l’instant : il faudrait une Edge Function avec une clé serveur.
+
+Chaque membre a un rôle prédéfini (Lecteur, Contributeur, Éditeur, Administrateur) et des droits ajustables un par un : ajouter des projets, modifier tous les projets, retenir, repêcher depuis l’océan, publier dans l’océan, gérer l’espace et les membres. Le créateur a tous les droits ; lui seul peut supprimer l’espace, et personne ne peut modifier ou retirer son rôle. L’auteur d’un projet peut toujours le modifier et le déplacer entre sa bibliothèque et ses espaces. Dans un espace, « Retenu » est une sélection partagée par l’équipe.
+
+**Repêcher** ajoute un projet public de l’océan à un espace (onglet « Repêchés »), sans le copier. Si l’auteur le retire de l’océan, il disparaît aussi des espaces. Cela remplace l’ancienne sélection commune à tous les comptes (`company_picks`), supprimée par la migration.
+
+Tout est vérifié par la base, pas seulement par l’interface : règles RLS fondées sur `ideon_space_can`, déclencheur `ideon_guard_project_update` pour les droits fins, droits de colonne (le créateur d’un espace ou l’auteur d’un projet ne peuvent pas être changés), et stockage ouvert aux seuls membres. La migration `20261209000100_private_spaces.sql` a été appliquée sur Supabase le 9 décembre 2026.
+
 Les suppressions en base précèdent le nettoyage des fichiers : si celui-ci échoue, l’application signale le problème. En production, prévoir un nettoyage périodique des fichiers orphelins, notamment après suppression d’un compte.
 
 ## Vérification

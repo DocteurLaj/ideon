@@ -52,6 +52,8 @@ export const demoProjects: Project[] = [
   tagline,
   retained: i < 3,
   is_public: false,
+  description_doc: null,
+  space_id: null,
   logo_path: null,
   created_at: new Date(Date.UTC(2026, 11, 5 - i)).toISOString(),
   updated_at: new Date(Date.UTC(2026, 11, 5 - i)).toISOString(),

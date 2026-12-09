@@ -6,10 +6,14 @@ import type { Repository } from "./repository";
 export function VisibilityPanel({
   project,
   repository,
+  canPublish,
+  spaceName,
   onChange,
 }: {
   project: Project;
   repository: Repository;
+  canPublish: boolean;
+  spaceName?: string;
   onChange: (message: string, warning?: boolean) => Promise<void>;
 }) {
   const [confirm, setConfirm] = useState(false),
@@ -31,9 +35,11 @@ export function VisibilityPanel({
           ? "Projet retiré de l’océan. Il reste dans votre bibliothèque."
           : "Projet publié dans l’océan, avec ses ressources.",
       );
-    } catch {
+    } catch (e) {
       setError(
-        "Impossible de vérifier la publication. Actualisez la fiche avant de réessayer.",
+        e instanceof Error && /droit/.test(e.message)
+          ? e.message
+          : "Impossible de vérifier la publication. Actualisez la fiche avant de réessayer.",
       );
     } finally {
       setBusy(false);
@@ -48,19 +54,29 @@ export function VisibilityPanel({
       <p>
         {project.is_public
           ? "Tout le monde peut consulter cette fiche et ses ressources, même sans compte. Vos modifications et nouvelles ressources seront également publiques."
-          : "Vous seul voyez ce projet. Faites-le découvrir aux autres en le mettant dans l’océan."}
+          : spaceName
+            ? `Seuls les membres de « ${spaceName} » voient ce projet.`
+            : "Vous seul voyez ce projet. Faites-le découvrir aux autres en le mettant dans l’océan."}
       </p>
-      <button
-        className={`button ${project.is_public ? "secondary" : "primary"}`}
-        disabled={busy}
-        onClick={() => (project.is_public ? void update() : setConfirm(true))}
-      >
-        {busy
-          ? "Mise à jour…"
-          : project.is_public
-            ? "Retirer de l’océan"
-            : "Mettre dans l’océan"}
-      </button>
+      {!canPublish && (
+        <small className="muted">
+          Votre rôle dans l’espace ne permet pas de publier ou de retirer ce
+          projet de l’océan.
+        </small>
+      )}
+      {canPublish && (
+        <button
+          className={`button ${project.is_public ? "secondary" : "primary"}`}
+          disabled={busy}
+          onClick={() => (project.is_public ? void update() : setConfirm(true))}
+        >
+          {busy
+            ? "Mise à jour…"
+            : project.is_public
+              ? "Retirer de l’océan"
+              : "Mettre dans l’océan"}
+        </button>
+      )}
       {project.is_public && (
         <>
           <a className="text-button" href={`#ocean/${project.id}`}>
@@ -103,8 +119,10 @@ export function VisibilityPanel({
         </p>
         <p>
           Le nom, la description, l’image, les documents et les liens seront
-          publics. Vous seul pourrez les modifier. Vous pourrez retirer le
-          projet de l’océan à tout moment.
+          publics.{" "}
+          {spaceName
+            ? "Seuls les membres autorisés de l’espace pourront les modifier ou retirer le projet de l’océan."
+            : "Vous seul pourrez les modifier. Vous pourrez retirer le projet de l’océan à tout moment."}
         </p>
         {error && (
           <p className="error-box" role="alert">

@@ -3,11 +3,19 @@ import { supabase } from "./supabase";
 import { demoProjects } from "./demo";
 import { normalizeProject, normalizeLink, validateFile } from "./domain";
 import type { Project, ProjectInput, Resource } from "./domain";
+import { docImagePaths } from "./rich-text";
 const DEMO_KEY = "ideon-demo-projects-v1";
 const BUCKET = "project-assets";
 export interface Repository {
   list(): Promise<Project[]>;
-  save(input: ProjectInput, id?: string): Promise<Project>;
+  save(
+    input: ProjectInput,
+    id?: string,
+    spaceId?: string | null,
+  ): Promise<Project>;
+  move(project: Project, spaceId: string | null): Promise<void>;
+  uploadInlineImage(project: Project, file: File): Promise<string>;
+  removeFiles(paths: string[]): Promise<string | void>;
   retain(id: string, value: boolean): Promise<void>;
   publish(id: string, value: boolean): Promise<void>;
   deleteProject(project: Project): Promise<string | void>;
@@ -23,7 +31,28 @@ function titleOf(title: string) {
     throw new Error("Le titre doit contenir entre 1 et 200 caractères.");
   return text;
 }
-function safeFileName(name: string) {
+/** Transforme une erreur Supabase en message lisible, en gardant ceux de la base. */
+export function dbError(error: unknown): Error {
+  const e = error as { message?: string; code?: string };
+  const message = String(e?.message ?? "");
+  if (/[’éèàêç]/.test(message)) return new Error(message);
+  if (
+    e?.code === "42501" ||
+    /row-level security|permission denied/i.test(message)
+  )
+    return new Error(
+      "Vous n’avez pas les droits nécessaires pour cette action.",
+    );
+  if (e?.code === "23505") return new Error("Cet élément existe déjà.");
+  if (e?.code === "23514")
+    return new Error("Vérifiez les informations saisies et réessayez.");
+  if (e?.code === "PGRST116") return new Error("Cet élément n’existe plus.");
+  if (error instanceof Error && !e.code) return error;
+  return new Error(
+    "L’opération n’a pas abouti. Vérifiez votre connexion et réessayez.",
+  );
+}
+export function safeFileName(name: string) {
   return (
     name
       .normalize("NFKD")
@@ -34,7 +63,12 @@ function safeFileName(name: string) {
 async function readDemo() {
   const items =
     (await get<Project[]>(DEMO_KEY)) ?? structuredClone(demoProjects);
-  return items.map((p) => ({ ...p, is_public: p.is_public ?? false }));
+  return items.map((p) => ({
+    ...p,
+    is_public: p.is_public ?? false,
+    description_doc: p.description_doc ?? null,
+    space_id: p.space_id ?? null,
+  }));
 }
 async function mutateDemo(action: (items: Project[]) => Project[]) {
   const items = await readDemo();
@@ -56,8 +90,8 @@ export const demoRepository: Repository = {
       ),
     );
   },
-  async save(input, id) {
-    const data = normalizeProject(input);
+  async save(input, id, spaceId) {
+    const data = { description_doc: null, ...normalizeProject(input) };
     const items = await readDemo();
     const now = new Date().toISOString();
     const project: Project = id
@@ -68,6 +102,7 @@ export const demoRepository: Repository = {
           owner_id: "demo",
           retained: false,
           is_public: false,
+          space_id: spaceId ?? null,
           logo_path: null,
           created_at: now,
           updated_at: now,
@@ -89,13 +124,33 @@ export const demoRepository: Repository = {
       );
     });
   },
+  async move(project, spaceId) {
+    await mutateDemo((items) => {
+      demoFind(items, project.id);
+      return items.map((p) =>
+        p.id === project.id
+          ? {
+              ...p,
+              space_id: spaceId,
+              retained: false,
+              updated_at: new Date().toISOString(),
+            }
+          : p,
+      );
+    });
+  },
   async deleteProject(project) {
     await mutateDemo((items) => items.filter((p) => p.id !== project.id));
-    for (const path of [
-      project.logo_path,
-      ...project.project_resources.map((r) => r.storage_path),
-    ].filter(Boolean))
-      await del(`asset:${path}`);
+    for (const path of projectFiles(project)) await del(`asset:${path}`);
+  },
+  async uploadInlineImage(project, file) {
+    validateFile(file, "image");
+    const path = `demo/${project.id}/inline/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+    await set(`asset:${path}`, file);
+    return path;
+  },
+  async removeFiles(paths) {
+    for (const path of paths) await del(`asset:${path}`);
   },
   async addLink(project, title, url) {
     const resource: Resource = {
@@ -183,20 +238,29 @@ export const demoRepository: Repository = {
     return URL.createObjectURL(blob);
   },
 };
+export function projectFiles(project: Project) {
+  return [
+    project.logo_path,
+    ...project.project_resources.map((r) => r.storage_path),
+    ...docImagePaths(project.description_doc),
+  ].filter((p): p is string => !!p);
+}
 export function createCloudRepository(ownerId: string): Repository {
   const db = supabase;
   if (!db) throw new Error("Supabase n’est pas configuré.");
   async function upload(
     project: Project,
     file: File,
-    kind: "image" | "document",
+    kind: "image" | "document" | "inline",
   ) {
-    validateFile(file, kind);
-    const path = `${ownerId}/${project.id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+    validateFile(file, kind === "document" ? "document" : "image");
+    // Les fichiers sont rangés dans le dossier de l’auteur du projet, même
+    // lorsqu’un membre de l’espace les ajoute.
+    const path = `${project.owner_id}/${project.id}/${kind === "inline" ? "inline/" : ""}${crypto.randomUUID()}-${safeFileName(file.name)}`;
     const { error } = await db!.storage
       .from(BUCKET)
       .upload(path, file, { contentType: file.type, upsert: false });
-    if (error) throw error;
+    if (error) throw dbError(error);
     return path;
   }
   async function cleanup(paths: string[]) {
@@ -211,29 +275,29 @@ export function createCloudRepository(ownerId: string): Repository {
         .from("projects")
         .update({ is_public: value })
         .eq("id", id)
-        .eq("owner_id", ownerId)
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) throw dbError(error);
     },
     async list() {
       const { data, error } = await db
         .from("projects")
         .select("*, project_resources(*)")
-        .eq("owner_id", ownerId)
         .order("created_at", { ascending: false });
-      if (error) throw error;
+      if (error) throw dbError(error);
       return data as Project[];
     },
-    async save(input, id) {
+    async save(input, id, spaceId) {
       const data = normalizeProject(input);
       const query = id
-        ? db.from("projects").update(data).eq("id", id).eq("owner_id", ownerId)
-        : db.from("projects").insert({ ...data, owner_id: ownerId });
+        ? db.from("projects").update(data).eq("id", id)
+        : db
+            .from("projects")
+            .insert({ ...data, owner_id: ownerId, space_id: spaceId ?? null });
       const { data: project, error } = await query
         .select("*, project_resources(*)")
         .single();
-      if (error) throw error;
+      if (error) throw dbError(error);
       return project as Project;
     },
     async retain(id, value) {
@@ -241,41 +305,51 @@ export function createCloudRepository(ownerId: string): Repository {
         .from("projects")
         .update({ retained: value })
         .eq("id", id)
-        .eq("owner_id", ownerId)
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) throw dbError(error);
+      if (!data) throw new Error("Ce projet n’existe plus.");
+    },
+    async move(project, spaceId) {
+      const { data, error } = await db
+        .from("projects")
+        .update({ space_id: spaceId })
+        .eq("id", project.id)
+        .select("id")
+        .single();
+      if (error) throw dbError(error);
       if (!data) throw new Error("Ce projet n’existe plus.");
     },
     async deleteProject(project) {
-      const { error } = await db
+      const { data, error } = await db
         .from("projects")
         .delete()
         .eq("id", project.id)
-        .eq("owner_id", ownerId);
-      if (error) throw error;
-      return cleanup(
-        [
-          project.logo_path,
-          ...project.project_resources.map((r) => r.storage_path),
-        ].filter((p): p is string => !!p),
-      );
+        .select("id");
+      if (error) throw dbError(error);
+      if (!data?.length)
+        throw new Error("Vous n’avez pas le droit de supprimer ce projet.");
+      return cleanup(projectFiles(project));
     },
+    uploadInlineImage(project, file) {
+      return upload(project, file, "inline");
+    },
+    removeFiles: cleanup,
     async addLink(project, title, url) {
       const { error } = await db.from("project_resources").insert({
         project_id: project.id,
-        owner_id: ownerId,
+        owner_id: project.owner_id,
         title: titleOf(title),
         kind: "link",
         url: normalizeLink(url),
       });
-      if (error) throw error;
+      if (error) throw dbError(error);
     },
     async uploadDocument(project, file) {
       const path = await upload(project, file, "document");
       const { error } = await db.from("project_resources").insert({
         project_id: project.id,
-        owner_id: ownerId,
+        owner_id: project.owner_id,
         title: file.name.slice(0, 200),
         kind: "document",
         storage_path: path,
@@ -293,7 +367,6 @@ export function createCloudRepository(ownerId: string): Repository {
         .from("projects")
         .update({ logo_path: path })
         .eq("id", project.id)
-        .eq("owner_id", ownerId)
         .select("id")
         .single();
       if (error) {
@@ -306,9 +379,8 @@ export function createCloudRepository(ownerId: string): Repository {
       const { error } = await db
         .from("project_resources")
         .delete()
-        .eq("id", resource.id)
-        .eq("owner_id", ownerId);
-      if (error) throw error;
+        .eq("id", resource.id);
+      if (error) throw dbError(error);
       return resource.storage_path
         ? cleanup([resource.storage_path])
         : undefined;
@@ -317,7 +389,7 @@ export function createCloudRepository(ownerId: string): Repository {
       const { data, error } = await db.storage
         .from(BUCKET)
         .createSignedUrl(path, 600);
-      if (error) throw error;
+      if (error) throw dbError(error);
       return data.signedUrl;
     },
   };

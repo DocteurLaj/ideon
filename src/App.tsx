@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   ArrowLeft,
+  ArrowRightLeft,
   Bookmark,
   Check,
   ChevronDown,
@@ -21,6 +22,7 @@ import {
   Search,
   Trash2,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 import { Auth, BrandMark, Waves } from "./Auth";
@@ -29,6 +31,18 @@ import { VisibilityPanel } from "./VisibilityPanel";
 import { supabase, isConfigured } from "./supabase";
 import { createCloudRepository, demoRepository } from "./repository";
 import type { Repository } from "./repository";
+import { createCloudSpaces, demoSpaces } from "./spaces-api";
+import type { SpacesApi } from "./spaces-api";
+import {
+  SpaceHeader,
+  SpaceLogo,
+  SpacePicked,
+  SpaceSettings,
+  SpacesPage,
+} from "./Spaces";
+import { RichEditor, RichView } from "./RichText";
+import { docImagePaths, mapImages, storableDoc } from "./rich-text";
+import { Modal, errorMessage, useAsset } from "./ui";
 import {
   categories,
   palettes,
@@ -44,6 +58,8 @@ import type {
   Project,
   ProjectInput,
   Resource,
+  RichDoc,
+  Space,
 } from "./domain";
 const go = (path: string) => {
   window.location.hash = path;
@@ -60,25 +76,28 @@ function useRoute() {
   }, []);
   return route;
 }
-function errorMessage(error: unknown) {
-  if (error instanceof Error) return error.message;
-  if (error && typeof error === "object" && "code" in error) {
-    const code = (error as { code: string }).code;
-    if (code === "42501")
-      return "Votre session ne permet pas cette opération. Reconnectez-vous.";
-    if (code === "23514")
-      return "Vérifiez les informations du projet et réessayez.";
-    if (code === "PGRST205" || code === "42P01")
-      return "Votre espace est en cours de configuration. Réessayez dans quelques instants.";
-  }
-  return "L’opération n’a pas abouti. Vérifiez votre connexion et réessayez.";
+export interface ProjectRights {
+  author: boolean;
+  edit: boolean;
+  remove: boolean;
+  retain: boolean;
+  publish: boolean;
 }
+const allRights: ProjectRights = {
+  author: true,
+  edit: true,
+  remove: true,
+  retain: true,
+  publish: true,
+};
 export function App() {
   const route = useRoute();
   const [user, setUser] = useState<User | null>(null),
     [authReady, setAuthReady] = useState(!isConfigured),
     [demo, setDemo] = useState(!isConfigured),
-    [recovery, setRecovery] = useState(false);
+    [recovery, setRecovery] = useState(false),
+    [spaces, setSpaces] = useState<Space[]>([]),
+    [spacesReady, setSpacesReady] = useState(false);
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
@@ -100,6 +119,30 @@ export function App() {
       subscription.unsubscribe();
     };
   }, []);
+  const spacesApi = useMemo<SpacesApi | null>(
+    () => (demo ? demoSpaces : user ? createCloudSpaces(user.id) : null),
+    [demo, user?.id],
+  );
+  const reloadSpaces = useCallback(async () => {
+    if (!spacesApi) {
+      setSpaces([]);
+      setSpacesReady(true);
+      return;
+    }
+    try {
+      setSpaces(await spacesApi.list());
+    } finally {
+      setSpacesReady(true);
+    }
+  }, [spacesApi]);
+  useEffect(() => {
+    setSpacesReady(false);
+    void reloadSpaces().catch(() => {});
+  }, [reloadSpaces]);
+  useEffect(() => {
+    // L’ancienne sélection commune est remplacée par les espaces privés.
+    if (route === "picked") window.location.replace("#spaces");
+  }, [route]);
   if (!authReady)
     return (
       <div className="page-loading">
@@ -114,6 +157,8 @@ export function App() {
         demo={demo}
         signedIn={!!user}
         id={route.startsWith("ocean/") ? route.slice(6) : undefined}
+        spaces={spaces}
+        spacesApi={spacesApi}
       />
     );
   if (isConfigured && ((!user && !demo) || recovery))
@@ -131,6 +176,10 @@ export function App() {
       key={demo ? "demo" : user?.id}
       user={user}
       demo={demo}
+      spaces={spaces}
+      spacesReady={spacesReady}
+      spacesApi={spacesApi!}
+      reloadSpaces={reloadSpaces}
       onLeaveDemo={() => {
         setDemo(false);
         go("projects");
@@ -141,16 +190,25 @@ export function App() {
 function Workspace({
   user,
   demo,
+  spaces,
+  spacesReady,
+  spacesApi,
+  reloadSpaces,
   onLeaveDemo,
 }: {
   user: User | null;
   demo: boolean;
+  spaces: Space[];
+  spacesReady: boolean;
+  spacesApi: SpacesApi;
+  reloadSpaces: () => Promise<void>;
   onLeaveDemo: () => void;
 }) {
   const repository = useMemo(
     () => (demo ? demoRepository : createCloudRepository(user!.id)),
     [demo, user?.id],
   );
+  const myId = demo ? "demo" : user!.id;
   const route = useRoute();
   const [projects, setProjects] = useState<Project[]>([]),
     [loading, setLoading] = useState(true),
@@ -159,11 +217,15 @@ function Workspace({
     [category, setCategory] = useState("Toutes"),
     [sort, setSort] = useState("newest"),
     [busy, setBusy] = useState(false),
-    [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
+    [toast, setToast] = useState<{ text: string; error: boolean } | null>(null),
+    [invitationCount, setInvitationCount] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null),
     [resourceProject, setResourceProject] = useState<Project | null>(null);
   const requestVersion = useRef(0);
-  const notify = (text: string, error = false) => setToast({ text, error });
+  const notify = useCallback(
+    (text: string, error = false) => setToast({ text, error }),
+    [],
+  );
   const reload = useCallback(async () => {
     const version = ++requestVersion.current;
     try {
@@ -186,22 +248,61 @@ function Workspace({
     };
   }, [reload]);
   useEffect(() => {
+    let active = true;
+    spacesApi
+      .received()
+      .then((list) => active && setInvitationCount(list.length))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [spacesApi, route]);
+  useEffect(() => {
     if (!toast || toast.error) return;
     const t = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(t);
   }, [toast]);
-  const retained = route === "retained";
-  const filtered = useMemo(
-    () => filterProjects(projects, query, category, retained, sort),
-    [projects, query, category, retained, sort],
-  );
-  const count = projects.filter((p) => p.retained).length;
+
+  const parts = route.split("/");
+  const spaceRoute =
+    parts[0] === "space" ? { id: parts[1] ?? "", tab: parts[2] ?? "" } : null;
   const currentId =
-    route.startsWith("project/") || route.startsWith("edit/")
-      ? route.split("/")[1]
-      : null;
+    route.startsWith("project/") || route.startsWith("edit/") ? parts[1] : null;
   const current = projects.find((p) => p.id === currentId);
-  const isForm = route === "new" || route.startsWith("edit/");
+  const scopeId = spaceRoute?.id ?? current?.space_id ?? null;
+  const space = scopeId ? spaces.find((s) => s.id === scopeId) : undefined;
+  const isNew = route === "new" || spaceRoute?.tab === "new";
+  const isForm = isNew || route.startsWith("edit/");
+  const retained = route === "retained" || spaceRoute?.tab === "retained";
+  const scoped = useMemo(
+    () =>
+      projects.filter(
+        (p) => (p.space_id ?? null) === (spaceRoute ? spaceRoute.id : null),
+      ),
+    [projects, spaceRoute?.id],
+  );
+  const filtered = useMemo(
+    () => filterProjects(scoped, query, category, retained, sort),
+    [scoped, query, category, retained, sort],
+  );
+  const personal = projects.filter((p) => !p.space_id);
+  const count = scoped.filter((p) => p.retained).length;
+  const personalRetained = personal.filter((p) => p.retained).length;
+  const rightsFor = (p: Project): ProjectRights => {
+    if (!p.space_id) return allRights;
+    const r = spaces.find((s) => s.id === p.space_id)?.rights;
+    const author = p.owner_id === myId;
+    return {
+      author,
+      edit: !!r?.can_edit || author,
+      remove: !!r?.can_edit || author,
+      retain: !!r?.can_retain,
+      publish: !!r?.can_publish,
+    };
+  };
+  const canAddHere = space ? space.rights.can_add : !scopeId;
+  const addPath = space ? `space/${space.id}/new` : "new";
+
   async function toggle(project: Project) {
     if (busy) return;
     setBusy(true);
@@ -210,8 +311,10 @@ function Workspace({
       await reload();
       notify(
         project.retained
-          ? "Projet retiré de votre sélection."
-          : "Projet retenu. Vous le retrouvez aussi dans votre bibliothèque.",
+          ? "Projet retiré de la sélection."
+          : project.space_id
+            ? "Projet retenu pour l’espace. Tous les membres le voient dans « Retenus »."
+            : "Projet retenu. Vous le retrouvez aussi dans votre bibliothèque.",
       );
     } catch (e) {
       notify(errorMessage(e), true);
@@ -224,8 +327,11 @@ function Workspace({
     setBusy(true);
     try {
       const warning = await repository.deleteProject(deleteTarget);
+      const back = deleteTarget.space_id
+        ? `space/${deleteTarget.space_id}`
+        : "projects";
       setDeleteTarget(null);
-      go("projects");
+      go(back);
       await reload();
       notify(warning || "Projet supprimé.", !!warning);
     } catch (e) {
@@ -239,6 +345,350 @@ function Workspace({
     setCategory("Toutes");
     go(path);
   };
+  const topbar = isForm
+    ? `${space ? space.name : "Votre bibliothèque"} / ${current ? "Modifier le projet" : "Nouveau projet"}`
+    : current
+      ? `${space ? space.name : "Tous les projets"} / ${current.name}`
+      : route === "spaces" || route.startsWith("invitation/")
+        ? "Espaces privés"
+        : space
+          ? `Espace privé / ${space.name}`
+          : retained
+            ? "Votre sélection"
+            : "Votre bibliothèque";
+  const listing = !spaceRoute || ["", "retained"].includes(spaceRoute.tab);
+
+  let content: ReactNode;
+  if (loading || (scopeId && !spacesReady)) {
+    content = (
+      <div
+        className="skeleton-grid"
+        aria-label="Chargement des projets"
+        aria-busy="true"
+      >
+        {Array.from({ length: 6 }, (_, i) => (
+          <div className="skeleton" key={i} />
+        ))}
+      </div>
+    );
+  } else if (route === "spaces" || route.startsWith("invitation/")) {
+    content = (
+      <SpacesPage
+        spaces={spaces}
+        api={spacesApi}
+        projects={projects}
+        demo={demo}
+        highlight={
+          route.startsWith("invitation/") ? route.slice(11) : undefined
+        }
+        notify={notify}
+        onChanged={async (openId) => {
+          await reloadSpaces();
+          await reload();
+          if (openId) go(`space/${openId}`);
+        }}
+      />
+    );
+  } else if (currentId && !current) {
+    content = (
+      <Empty
+        title="Ce projet n’est plus disponible."
+        text="Il a peut-être été supprimé, ou vous n’avez plus accès à son espace."
+        action="Revenir aux projets"
+        onAction={() => go("projects")}
+      />
+    );
+  } else if (spaceRoute && !space) {
+    content = (
+      <Empty
+        title="Cet espace n’est pas accessible."
+        text="Il a été supprimé ou vous n’en faites plus partie. Un membre peut vous inviter à nouveau."
+        action="Voir mes espaces"
+        onAction={() => go("spaces")}
+      />
+    );
+  } else if (isForm && (current ? !rightsFor(current).edit : !canAddHere)) {
+    content = (
+      <Empty
+        title="Vous n’avez pas le droit de faire cela ici."
+        text="Demandez à un gestionnaire de l’espace de vous donner ce droit."
+        action="Revenir"
+        onAction={() => history.back()}
+      />
+    );
+  } else if (isForm) {
+    content = (
+      <ProjectForm
+        key={current?.id ?? `new-${scopeId}`}
+        project={current}
+        space={space}
+        repository={repository}
+        onSaved={async (id, warning) => {
+          go(`project/${id}`);
+          try {
+            await reload();
+            notify(warning || "Projet enregistré.", !!warning);
+          } catch {
+            notify(
+              "Projet enregistré. Actualisez la liste pour le retrouver.",
+              true,
+            );
+          }
+        }}
+        onCancel={() =>
+          go(
+            current
+              ? `project/${current.id}`
+              : space
+                ? `space/${space.id}`
+                : "projects",
+          )
+        }
+      />
+    );
+  } else if (current) {
+    content = (
+      <ProjectDetail
+        project={current}
+        space={space}
+        spaces={spaces}
+        spacesApi={spacesApi}
+        rights={rightsFor(current)}
+        repository={repository}
+        busy={busy}
+        onToggle={() => void toggle(current)}
+        onDelete={() => setDeleteTarget(current)}
+        onResource={() => setResourceProject(current)}
+        onChange={async (message, warning) => {
+          await reload();
+          notify(message, warning);
+        }}
+      />
+    );
+  } else if (space && spaceRoute?.tab === "settings") {
+    content = (
+      <>
+        <SpaceHeader
+          space={space}
+          api={spacesApi}
+          tab="settings"
+          counts={{ projects: scoped.length, retained: count }}
+        />
+        <SpaceSettings
+          space={space}
+          api={spacesApi}
+          projects={projects}
+          myId={myId}
+          demo={demo}
+          notify={notify}
+          onChanged={reloadSpaces}
+          onGone={async (message, warning) => {
+            go("spaces");
+            await reloadSpaces();
+            await reload();
+            notify(message, warning);
+          }}
+        />
+      </>
+    );
+  } else if (space && spaceRoute?.tab === "picked") {
+    content = (
+      <>
+        <SpaceHeader
+          space={space}
+          api={spacesApi}
+          tab="picked"
+          counts={{ projects: scoped.length, retained: count }}
+        />
+        <SpacePicked
+          space={space}
+          api={spacesApi}
+          demo={demo}
+          notify={notify}
+        />
+      </>
+    );
+  } else if (listing) {
+    content = (
+      <>
+        {space ? (
+          <SpaceHeader
+            space={space}
+            api={spacesApi}
+            tab={retained ? "retained" : ""}
+            counts={{ projects: scoped.length, retained: count }}
+          />
+        ) : (
+          <section className="hero">
+            <div>
+              <h1>
+                {retained ? (
+                  "Des idées qui prennent le large."
+                ) : (
+                  <>
+                    Un océan d’idées.
+                    <br />
+                    Et quelques belles prises.
+                  </>
+                )}
+              </h1>
+              <p>
+                {retained
+                  ? "Votre sélection pour la suite. Ces projets restent aussi dans votre bibliothèque."
+                  : "Rassemblez vos inspirations. Gardez celles que vous voulez faire grandir."}
+              </p>
+              {retained && (
+                <div className="selection-summary">
+                  <Bookmark size={18} />
+                  {count} projet{count > 1 ? "s" : ""} retenu
+                  {count > 1 ? "s" : ""}
+                </div>
+              )}
+            </div>
+            {!retained && (
+              <div className="hero-wave">
+                <Waves />
+              </div>
+            )}
+          </section>
+        )}
+        <div className="toolbar">
+          <label className="search-box">
+            <Search size={20} />
+            <span className="sr-only">Rechercher un projet</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher un projet, une idée…"
+            />
+          </label>
+          <label className="sort-select">
+            <span className="sr-only">Trier les projets</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="newest">Les plus récents d’abord</option>
+              <option value="oldest">Les plus anciens d’abord</option>
+              <option value="name">Par ordre alphabétique</option>
+            </select>
+            <ChevronDown size={16} />
+          </label>
+        </div>
+        <div
+          className="filters"
+          role="group"
+          aria-label="Filtrer par catégorie"
+        >
+          {[
+            "Toutes",
+            ...categories.filter((c) => scoped.some((p) => p.category === c)),
+          ].map((c) => (
+            <button
+              key={c}
+              className={category === c ? "selected" : ""}
+              aria-pressed={category === c}
+              onClick={() => setCategory(c)}
+            >
+              {c === "Toutes"
+                ? `Tous les projets  ${retained ? count : scoped.length}`
+                : c}
+            </button>
+          ))}
+        </div>
+        {filtered.length ? (
+          <div className="project-grid">
+            {filtered.map((p) => (
+              <ProjectCard
+                key={p.id}
+                project={p}
+                repository={repository}
+                busy={busy}
+                canRetain={rightsFor(p).retain}
+                onToggle={() => void toggle(p)}
+              />
+            ))}
+          </div>
+        ) : (
+          <Empty
+            title={
+              query || category !== "Toutes"
+                ? "Aucune idée ne correspond."
+                : retained
+                  ? "Votre prochaine belle prise est quelque part."
+                  : space
+                    ? "Cet espace attend ses premières idées."
+                    : "Tout commence par une idée."
+            }
+            text={
+              query || category !== "Toutes"
+                ? "Essayez un autre mot ou retirez le filtre de catégorie."
+                : retained
+                  ? "Retenez un projet pour le retrouver ici."
+                  : space
+                    ? space.rights.can_add
+                      ? "Ajoutez un projet, ou repêchez une idée dans l’océan."
+                      : "Les membres de l’espace n’ont pas encore ajouté de projet."
+                    : "Ajoutez votre premier projet, même s’il tient encore en quelques lignes."
+            }
+            action={
+              query || category !== "Toutes"
+                ? "Effacer les filtres"
+                : retained
+                  ? "Voir tous les projets"
+                  : canAddHere
+                    ? "Ajouter un projet"
+                    : "Explorer l’océan"
+            }
+            onAction={() => {
+              if (query || category !== "Toutes") {
+                setQuery("");
+                setCategory("Toutes");
+              } else if (retained)
+                navigate(space ? `space/${space.id}` : "projects");
+              else navigate(canAddHere ? addPath : "ocean");
+            }}
+          />
+        )}
+        {retained && !space && filtered.length > 0 && (
+          <section className="selection-note">
+            <div>
+              <h2>Une sélection, pas encore un engagement.</h2>
+              <p>
+                Prenez le temps de préciser chaque projet : le besoin, les
+                premières pistes et les ressources utiles. Vous pouvez changer
+                d’avis à tout moment.
+              </p>
+            </div>
+            <button
+              className="button secondary"
+              onClick={() => navigate("projects")}
+            >
+              Explorer la bibliothèque
+            </button>
+          </section>
+        )}
+        <footer className="collection-footer">
+          <span>
+            {filtered.length} projet{filtered.length > 1 ? "s" : ""} affiché
+            {filtered.length > 1 ? "s" : ""}
+          </span>
+          <span>
+            {count} projet{count > 1 ? "s" : ""} retenu{count > 1 ? "s" : ""}
+          </span>
+        </footer>
+      </>
+    );
+  } else {
+    content = (
+      <Empty
+        title="Cette page n’existe pas."
+        text="Revenez à votre bibliothèque."
+        action="Ma bibliothèque"
+        onAction={() => go("projects")}
+      />
+    );
+  }
+
+  const personalActive = !scopeId && (route === "projects" || route === "new");
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -260,22 +710,58 @@ function Workspace({
             <a
               href="#projects"
               onClick={() => navigate("projects")}
-              className={!retained ? "active" : ""}
-              aria-current={!retained ? "page" : undefined}
+              className={personalActive ? "active" : ""}
+              aria-current={personalActive ? "page" : undefined}
             >
               <LayoutGrid size={18} />
               <span>Ma bibliothèque</span>
-              <span className="nav-count">{projects.length}</span>
+              <span className="nav-count">{personal.length}</span>
             </a>
             <a
               href="#retained"
               onClick={() => navigate("retained")}
-              className={retained ? "active" : ""}
-              aria-current={retained ? "page" : undefined}
+              className={route === "retained" ? "active" : ""}
+              aria-current={route === "retained" ? "page" : undefined}
             >
               <Bookmark size={18} />
               <span>Projets retenus</span>
-              <span className="nav-count">{count}</span>
+              <span className="nav-count">{personalRetained}</span>
+            </a>
+          </nav>
+          <p className="nav-label spaces-label">Espaces privés</p>
+          <nav aria-label="Espaces privés" className="space-nav">
+            {spaces.map((s) => (
+              <a
+                key={s.id}
+                href={`#space/${s.id}`}
+                onClick={() => navigate(`space/${s.id}`)}
+                className={scopeId === s.id ? "active" : ""}
+                aria-current={scopeId === s.id ? "page" : undefined}
+              >
+                <SpaceLogo space={s} api={spacesApi} size="sm" />
+                <span className="space-nav-name">{s.name}</span>
+                <span className="nav-count">
+                  {projects.filter((p) => p.space_id === s.id).length}
+                </span>
+              </a>
+            ))}
+            <a
+              href="#spaces"
+              className={route === "spaces" ? "active" : ""}
+              aria-current={route === "spaces" ? "page" : undefined}
+            >
+              <Users size={18} />
+              <span>
+                {spaces.length ? "Gérer les espaces" : "Créer un espace"}
+              </span>
+              {invitationCount > 0 && (
+                <span
+                  className="nav-count invite-count"
+                  aria-label={`${invitationCount} invitation${invitationCount > 1 ? "s" : ""}`}
+                >
+                  {invitationCount}
+                </span>
+              )}
             </a>
           </nav>
         </div>
@@ -318,30 +804,29 @@ function Workspace({
       </aside>
       <main className="main">
         <header className="topbar">
-          <span>
-            {isForm
-              ? "Votre bibliothèque / " +
-                (current ? "Modifier le projet" : "Nouveau projet")
-              : current
-                ? "Tous les projets / " + current.name
-                : retained
-                  ? "Votre sélection"
-                  : "Votre bibliothèque"}
-          </span>
+          <span>{topbar}</span>
           {isForm ? (
             <button
               className="button secondary"
-              onClick={() => go(current ? `project/${current.id}` : "projects")}
+              onClick={() =>
+                go(
+                  current
+                    ? `project/${current.id}`
+                    : space
+                      ? `space/${space.id}`
+                      : "projects",
+                )
+              }
             >
               <ArrowLeft size={16} />
               Retour
             </button>
-          ) : (
-            <button className="button primary" onClick={() => go("new")}>
+          ) : (route !== "spaces" && canAddHere) || (current && !space) ? (
+            <button className="button primary" onClick={() => go(addPath)}>
               <Plus size={18} />
-              Ajouter un projet
+              {space ? "Ajouter un projet à l’espace" : "Ajouter un projet"}
             </button>
-          )}
+          ) : null}
         </header>
         {demo && (
           <div className="demo-banner">
@@ -368,206 +853,7 @@ function Workspace({
             </button>
           </div>
         )}
-        {loading ? (
-          <div
-            className="skeleton-grid"
-            aria-label="Chargement des projets"
-            aria-busy="true"
-          >
-            {Array.from({ length: 6 }, (_, i) => (
-              <div className="skeleton" key={i} />
-            ))}
-          </div>
-        ) : currentId && !current ? (
-          <Empty
-            title="Ce projet n’est plus disponible."
-            text="Il a peut-être été supprimé. Retrouvez vos autres idées dans la bibliothèque."
-            action="Revenir aux projets"
-            onAction={() => go("projects")}
-          />
-        ) : isForm ? (
-          <ProjectForm
-            key={current?.id ?? "new"}
-            project={current}
-            repository={repository}
-            onSaved={async (id, warning) => {
-              go(`project/${id}`);
-              try {
-                await reload();
-                notify(warning || "Projet enregistré.", !!warning);
-              } catch {
-                notify(
-                  "Projet enregistré. Actualisez la liste pour le retrouver.",
-                  true,
-                );
-              }
-            }}
-            onCancel={() => go(current ? `project/${current.id}` : "projects")}
-          />
-        ) : current ? (
-          <ProjectDetail
-            project={current}
-            repository={repository}
-            busy={busy}
-            onToggle={() => void toggle(current)}
-            onDelete={() => setDeleteTarget(current)}
-            onResource={() => setResourceProject(current)}
-            onChange={async (message, warning) => {
-              await reload();
-              notify(message, warning);
-            }}
-          />
-        ) : (
-          <>
-            <section className="hero">
-              <div>
-                <h1>
-                  {retained ? (
-                    "Des idées qui prennent le large."
-                  ) : (
-                    <>
-                      Un océan d’idées.
-                      <br />
-                      Et quelques belles prises.
-                    </>
-                  )}
-                </h1>
-                <p>
-                  {retained
-                    ? "Votre sélection pour la suite. Ces projets restent aussi dans votre bibliothèque."
-                    : "Rassemblez vos inspirations. Gardez celles que vous voulez faire grandir."}
-                </p>
-                {retained && (
-                  <div className="selection-summary">
-                    <Bookmark size={18} />
-                    {count} projet{count > 1 ? "s" : ""} retenu
-                    {count > 1 ? "s" : ""}
-                  </div>
-                )}
-              </div>
-              {!retained && (
-                <div className="hero-wave">
-                  <Waves />
-                </div>
-              )}
-            </section>
-            <div className="toolbar">
-              <label className="search-box">
-                <Search size={20} />
-                <span className="sr-only">Rechercher un projet</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Rechercher un projet, une idée…"
-                />
-              </label>
-              <label className="sort-select">
-                <span className="sr-only">Trier les projets</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="newest">Les plus récents d’abord</option>
-                  <option value="oldest">Les plus anciens d’abord</option>
-                  <option value="name">Par ordre alphabétique</option>
-                </select>
-                <ChevronDown size={16} />
-              </label>
-            </div>
-            <div
-              className="filters"
-              role="group"
-              aria-label="Filtrer par catégorie"
-            >
-              {[
-                "Toutes",
-                ...categories.filter((c) =>
-                  projects.some((p) => p.category === c),
-                ),
-              ].map((c) => (
-                <button
-                  key={c}
-                  className={category === c ? "selected" : ""}
-                  aria-pressed={category === c}
-                  onClick={() => setCategory(c)}
-                >
-                  {c === "Toutes"
-                    ? `Tous les projets  ${retained ? count : projects.length}`
-                    : c}
-                </button>
-              ))}
-            </div>
-            {filtered.length ? (
-              <div className="project-grid">
-                {filtered.map((p) => (
-                  <ProjectCard
-                    key={p.id}
-                    project={p}
-                    repository={repository}
-                    busy={busy}
-                    onToggle={() => void toggle(p)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <Empty
-                title={
-                  query || category !== "Toutes"
-                    ? "Aucune idée ne correspond."
-                    : retained
-                      ? "Votre prochaine belle prise est quelque part."
-                      : "Tout commence par une idée."
-                }
-                text={
-                  query || category !== "Toutes"
-                    ? "Essayez un autre mot ou retirez le filtre de catégorie."
-                    : retained
-                      ? "Retenez un projet dans votre bibliothèque pour le retrouver ici."
-                      : "Ajoutez votre premier projet, même s’il tient encore en quelques lignes."
-                }
-                action={
-                  query || category !== "Toutes"
-                    ? "Effacer les filtres"
-                    : retained
-                      ? "Explorer la bibliothèque"
-                      : "Ajouter un projet"
-                }
-                onAction={() => {
-                  if (query || category !== "Toutes") {
-                    setQuery("");
-                    setCategory("Toutes");
-                  } else navigate(retained ? "projects" : "new");
-                }}
-              />
-            )}
-            {retained && filtered.length > 0 && (
-              <section className="selection-note">
-                <div>
-                  <h2>Une sélection, pas encore un engagement.</h2>
-                  <p>
-                    Prenez le temps de préciser chaque projet : le besoin, les
-                    premières pistes et les ressources utiles. Vous pouvez
-                    changer d’avis à tout moment.
-                  </p>
-                </div>
-                <button
-                  className="button secondary"
-                  onClick={() => navigate("projects")}
-                >
-                  Explorer la bibliothèque
-                </button>
-              </section>
-            )}
-            <footer className="collection-footer">
-              <span>
-                {filtered.length} projet{filtered.length > 1 ? "s" : ""} affiché
-                {filtered.length > 1 ? "s" : ""}
-              </span>
-              <span>
-                {count} projet{count > 1 ? "s" : ""} retenu
-                {count > 1 ? "s" : ""}
-              </span>
-            </footer>
-          </>
-        )}
+        {content}
       </main>
       {toast && (
         <div
@@ -590,8 +876,9 @@ function Workspace({
           onClose={() => !busy && setDeleteTarget(null)}
         >
           <p>
-            « {deleteTarget.name} » et ses ressources seront supprimés. Cette
-            action est définitive.
+            « {deleteTarget.name} » et ses ressources seront supprimés
+            {deleteTarget.space_id ? " pour tous les membres de l’espace" : ""}.
+            Cette action est définitive.
           </p>
           <div className="dialog-actions">
             <button
@@ -633,81 +920,17 @@ function Workspace({
     </div>
   );
 }
-function useAsset(path: string | null, repository: Repository) {
-  const [url, setUrl] = useState(""),
-    [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    let previous = "";
-    setUrl("");
-    setFailed(false);
-    async function refresh() {
-      try {
-        const next = await repository.assetUrl(path!);
-        if (!active) {
-          if (next.startsWith("blob:")) URL.revokeObjectURL(next);
-          return;
-        }
-        if (previous.startsWith("blob:")) URL.revokeObjectURL(previous);
-        previous = next;
-        setUrl(next);
-        setFailed(false);
-      } catch {
-        if (active) setFailed(true);
-      }
-    }
-    if (path) void refresh();
-    const timer = path
-      ? setInterval(() => void refresh(), 8 * 60 * 1000)
-      : undefined;
-    return () => {
-      active = false;
-      clearInterval(timer);
-      if (previous.startsWith("blob:")) URL.revokeObjectURL(previous);
-    };
-  }, [path, repository]);
-  return { url, failed };
-}
-function ProjectVisual({
-  project,
-  repository,
-  large = false,
-}: {
-  project: Project;
-  repository: Repository;
-  large?: boolean;
-}) {
-  const { url } = useAsset(project.logo_path, repository);
-  return (
-    <div
-      className={`project-visual palette-${project.palette} ${large ? "large" : ""}`}
-    >
-      {url ? (
-        <img src={url} alt={`Logo de ${project.name}`} />
-      ) : (
-        <>
-          <span className="wordmark">
-            {project.name === "Noma"
-              ? "nóma"
-              : project.name.toLocaleLowerCase("fr")}
-          </span>
-          {project.tagline && (
-            <span className="tagline">{project.tagline}</span>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
 function ProjectCard({
   project,
   repository,
   busy,
+  canRetain,
   onToggle,
 }: {
   project: Project;
   repository: Repository;
   busy: boolean;
+  canRetain: boolean;
   onToggle: () => void;
 }) {
   return (
@@ -724,19 +947,28 @@ function ProjectCard({
           <h2>
             <a href={`#project/${project.id}`}>{project.name}</a>
           </h2>
-          <button
-            className={`retain-button ${project.retained ? "is-retained" : ""}`}
-            aria-label={`${project.retained ? "Retirer" : "Retenir"} ${project.name}${project.retained ? " de la sélection" : ""}`}
-            aria-pressed={project.retained}
-            disabled={busy}
-            onClick={onToggle}
-          >
-            <Bookmark
-              size={15}
-              fill={project.retained ? "currentColor" : "none"}
-            />
-            <span>{project.retained ? "Retenu" : "Retenir"}</span>
-          </button>
+          {canRetain ? (
+            <button
+              className={`retain-button ${project.retained ? "is-retained" : ""}`}
+              aria-label={`${project.retained ? "Retirer" : "Retenir"} ${project.name}${project.retained ? " de la sélection" : ""}`}
+              aria-pressed={project.retained}
+              disabled={busy}
+              onClick={onToggle}
+            >
+              <Bookmark
+                size={15}
+                fill={project.retained ? "currentColor" : "none"}
+              />
+              <span>{project.retained ? "Retenu" : "Retenir"}</span>
+            </button>
+          ) : (
+            project.retained && (
+              <span className="retain-button is-retained static">
+                <Bookmark size={15} fill="currentColor" />
+                <span>Retenu</span>
+              </span>
+            )
+          )}
         </div>
         <p className="card-description">{project.description}</p>
         <div className="card-meta">
@@ -751,76 +983,21 @@ function ProjectCard({
     </article>
   );
 }
-function Empty({
-  title,
-  text,
-  action,
-  onAction,
-}: {
-  title: string;
-  text: string;
-  action: string;
-  onAction: () => void;
-}) {
-  return (
-    <section className="empty">
-      <div className="empty-icon">
-        <FolderOpen size={32} />
-      </div>
-      <h2>{title}</h2>
-      <p>{text}</p>
-      <button className="button primary" onClick={onAction}>
-        {action}
-      </button>
-    </section>
-  );
-}
-function Modal({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    d?.showModal();
-    return () => d?.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      aria-labelledby="dialog-title"
-    >
-      <div className="dialog-heading">
-        <h2 id="dialog-title">{title}</h2>
-        <button className="icon-button" aria-label="Fermer" onClick={onClose}>
-          <X size={20} />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
 function ProjectForm({
   project,
+  space,
   repository,
   onSaved,
   onCancel,
 }: {
   project?: Project;
+  space?: Space;
   repository: Repository;
   onSaved: (id: string, warning?: string) => Promise<void>;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(project?.name ?? ""),
+    [doc, setDoc] = useState<RichDoc | null>(project?.description_doc ?? null),
     [description, setDescription] = useState(project?.description ?? ""),
     [category, setCategory] = useState<Category>(project?.category ?? "Autre"),
     [palette, setPalette] = useState<Palette>(project?.palette ?? "sea"),
@@ -830,6 +1007,11 @@ function ProjectForm({
     [url, setUrl] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const pendingImages = useRef(new Map<string, File>());
+  const resolveAsset = useCallback(
+    (path: string) => repository.assetUrl(path),
+    [repository],
+  );
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -838,6 +1020,7 @@ function ProjectForm({
       input = normalizeProject({
         name,
         description,
+        description_doc: doc ? storableDoc(doc) : null,
         category,
         palette,
         tagline,
@@ -851,8 +1034,49 @@ function ProjectForm({
     }
     setBusy(true);
     try {
-      const saved = await repository.save(input, project?.id);
       const failures: string[] = [];
+      const waiting: string[] = [];
+      if (doc)
+        mapImages(doc, (attrs) => {
+          if (typeof attrs.pending === "string" && !attrs.path)
+            waiting.push(attrs.pending);
+          return attrs;
+        });
+      // Un nouveau projet doit exister avant de recevoir ses images.
+      let saved =
+        project && !waiting.length
+          ? await repository.save(input, project.id)
+          : (project ?? (await repository.save(input, undefined, space?.id)));
+      if (waiting.length && doc) {
+        const uploaded = new Map<string, string>();
+        for (const id of waiting) {
+          const file = pendingImages.current.get(id);
+          if (!file) continue;
+          try {
+            uploaded.set(id, await repository.uploadInlineImage(saved, file));
+          } catch {
+            failures.push(file.name);
+          }
+        }
+        const finalDoc = storableDoc(
+          mapImages(doc, (attrs) =>
+            typeof attrs.pending === "string" && uploaded.has(attrs.pending)
+              ? { ...attrs, path: uploaded.get(attrs.pending), pending: null }
+              : attrs,
+          ),
+        );
+        saved = await repository.save(
+          { ...input, description_doc: finalDoc },
+          saved.id,
+        );
+      }
+      if (project) {
+        const kept = new Set(docImagePaths(saved.description_doc));
+        const removed = docImagePaths(project.description_doc).filter(
+          (p) => !kept.has(p),
+        );
+        if (removed.length) await repository.removeFiles(removed);
+      }
       if (image)
         try {
           await repository.setLogo(saved, image);
@@ -874,7 +1098,7 @@ function ProjectForm({
       await onSaved(
         saved.id,
         failures.length
-          ? `Le projet est enregistré. À ajouter à nouveau depuis sa fiche : ${failures.join(", ")}.`
+          ? `Le projet est enregistré. À ajouter à nouveau : ${failures.join(", ")}.`
           : undefined,
       );
     } catch (e) {
@@ -893,6 +1117,11 @@ function ProjectForm({
       setError(errorMessage(e));
     }
   }
+  const visibility = project?.is_public
+    ? "Ce projet est public : vos modifications, les images de la description et les ressources ajoutées seront visibles dans l’océan."
+    : space
+      ? `Ce projet sera visible par les membres de « ${space.name} » uniquement.`
+      : "Ce projet reste privé. Vous pourrez le publier dans l’océan depuis sa fiche, une fois prêt.";
   return (
     <>
       <section className="hero form-hero">
@@ -911,11 +1140,7 @@ function ProjectForm({
       </section>
       <div className="form-layout">
         <form className="project-form panel" onSubmit={submit}>
-          <p className="visibility-hint">
-            {project?.is_public
-              ? "Ce projet est public : vos modifications et les ressources ajoutées seront visibles dans l’océan."
-              : "Ce projet reste privé. Vous pourrez le publier dans l’océan depuis sa fiche, une fois prêt."}
-          </p>
+          <p className="visibility-hint">{visibility}</p>
           <fieldset disabled={busy}>
             <label>
               Nom du projet <span aria-hidden="true">*</span>
@@ -929,18 +1154,32 @@ function ProjectForm({
                 autoFocus
               />
             </label>
-            <label>
-              Description <span aria-hidden="true">*</span>
-              <textarea
-                name="description"
-                required
-                maxLength={10000}
-                rows={5}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Quel problème voulez-vous résoudre ? Pour qui, et avec quelle idée de solution ?"
+            <div>
+              <span className="form-label" id="description-label">
+                Description <span aria-hidden="true">*</span>
+              </span>
+              <RichEditor
+                doc={project?.description_doc}
+                fallbackText={project?.description ?? ""}
+                resolveAsset={resolveAsset}
+                disabled={busy}
+                onError={setError}
+                onPendingImage={(file) => {
+                  const id = crypto.randomUUID();
+                  pendingImages.current.set(id, file);
+                  return id;
+                }}
+                onChange={(next, text) => {
+                  setDoc(next);
+                  setDescription(text);
+                }}
               />
-            </label>
+              <span className="field-hint">
+                Titres, couleurs, listes, liens et images : mettez votre idée en
+                forme. {description.trim().length.toLocaleString("fr-FR")} / 10
+                000 caractères.
+              </span>
+            </div>
             <div className="form-columns">
               <label>
                 Catégorie
@@ -1144,8 +1383,96 @@ function ProjectForm({
     </>
   );
 }
+function MovePanel({
+  project,
+  spaces,
+  repository,
+  onChange,
+}: {
+  project: Project;
+  spaces: Space[];
+  repository: Repository;
+  onChange: (message: string, warning?: boolean) => Promise<void>;
+}) {
+  const targets = spaces.filter(
+    (s) => s.rights.can_add && s.id !== project.space_id,
+  );
+  const [target, setTarget] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const options = [
+    ...(project.space_id ? [{ id: "personal", name: "Ma bibliothèque" }] : []),
+    ...targets.map((s) => ({ id: s.id, name: s.name })),
+  ];
+  if (!options.length) return null;
+  async function move() {
+    if (!target) return;
+    setBusy(true);
+    setError("");
+    try {
+      const dest = target === "personal" ? null : target;
+      await repository.move(project, dest);
+      const name = options.find((o) => o.id === target)?.name;
+      setTarget("");
+      await onChange(`Projet déplacé vers « ${name} ».`);
+      go(`project/${project.id}`);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel move-panel">
+      <h2>
+        <ArrowRightLeft size={18} />
+        Emplacement
+      </h2>
+      <p className="muted">
+        {target === "personal"
+          ? "Le projet redeviendra visible par vous seul."
+          : target
+            ? "Tous les membres de cet espace verront ce projet. Sa sélection « Retenu » sera remise à zéro."
+            : "Vous êtes l’auteur : vous pouvez déplacer ce projet."}
+      </p>
+      <div className="move-row">
+        <div className="select-wrap">
+          <select
+            value={target}
+            aria-label="Nouvel emplacement"
+            onChange={(e) => setTarget(e.target.value)}
+          >
+            <option value="">Choisir…</option>
+            {options.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} />
+        </div>
+        <button
+          className="button secondary"
+          disabled={!target || busy}
+          onClick={() => void move()}
+        >
+          {busy ? "Déplacement…" : "Déplacer"}
+        </button>
+      </div>
+      {error && (
+        <p className="error-box" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
 function ProjectDetail({
   project,
+  space,
+  spaces,
+  spacesApi,
+  rights,
   repository,
   busy,
   onToggle,
@@ -1154,6 +1481,10 @@ function ProjectDetail({
   onChange,
 }: {
   project: Project;
+  space?: Space;
+  spaces: Space[];
+  spacesApi: SpacesApi;
+  rights: ProjectRights;
   repository: Repository;
   busy: boolean;
   onToggle: () => void;
@@ -1164,6 +1495,10 @@ function ProjectDetail({
   const [removing, setRemoving] = useState<Resource | null>(null),
     [working, setWorking] = useState(false),
     [error, setError] = useState("");
+  const resolveAsset = useCallback(
+    (path: string) => repository.assetUrl(path),
+    [repository],
+  );
   async function removeResource() {
     if (!removing) return;
     setWorking(true);
@@ -1182,6 +1517,12 @@ function ProjectDetail({
       <section className="detail-hero">
         <ProjectVisual project={project} repository={repository} large />
         <div>
+          {space && (
+            <a className="space-badge" href={`#space/${space.id}`}>
+              <SpaceLogo space={space} api={spacesApi} size="sm" />
+              {space.name}
+            </a>
+          )}
           <h1>{project.name}</h1>
           <p className="detail-tagline">
             {project.tagline || "Une idée à faire grandir."}
@@ -1197,37 +1538,47 @@ function ProjectDetail({
           {project.retained && (
             <span className="status-badge">
               <Bookmark size={14} fill="currentColor" />
-              Projet retenu
+              {space ? "Retenu par l’espace" : "Projet retenu"}
             </span>
           )}
         </div>
-        <button
-          className="button secondary edit-project"
-          onClick={() => go(`edit/${project.id}`)}
-        >
-          <Pencil size={16} />
-          Modifier
-        </button>
+        {rights.edit && (
+          <button
+            className="button secondary edit-project"
+            onClick={() => go(`edit/${project.id}`)}
+          >
+            <Pencil size={16} />
+            Modifier
+          </button>
+        )}
       </section>
       <div className="detail-layout">
         <section className="panel project-description">
           <h2>L’idée</h2>
-          <p>{project.description}</p>
+          <RichView
+            doc={project.description_doc}
+            fallbackText={project.description}
+            resolveAsset={resolveAsset}
+          />
           <div className="description-footer">
             <span className="small muted">
               Modifié le{" "}
               {new Date(project.updated_at).toLocaleDateString("fr-FR")}
             </span>
-            <button className="text-button danger-text" onClick={onDelete}>
-              <Trash2 size={15} />
-              Supprimer ce projet
-            </button>
+            {rights.remove && (
+              <button className="text-button danger-text" onClick={onDelete}>
+                <Trash2 size={15} />
+                Supprimer ce projet
+              </button>
+            )}
           </div>
         </section>
         <aside className="detail-aside">
           <VisibilityPanel
             project={project}
             repository={repository}
+            canPublish={rights.publish}
+            spaceName={space?.name}
             onChange={onChange}
           />
           <section
@@ -1243,20 +1594,38 @@ function ProjectDetail({
                 : "Une idée pour la suite ?"}
             </h2>
             <p>
-              {project.retained
-                ? "Elle reste dans votre bibliothèque et fait aussi partie de votre sélection."
-                : "Retenez ce projet pour le retrouver parmi les idées que vous voulez développer."}
+              {space
+                ? project.retained
+                  ? "Elle fait partie de la sélection de l’espace, visible par tous ses membres."
+                  : "Retenez ce projet pour l’ajouter à la sélection de l’espace."
+                : project.retained
+                  ? "Elle reste dans votre bibliothèque et fait aussi partie de votre sélection."
+                  : "Retenez ce projet pour le retrouver parmi les idées que vous voulez développer."}
             </p>
-            <button
-              className={`button ${project.retained ? "secondary" : "primary"}`}
-              disabled={busy}
-              onClick={onToggle}
-            >
-              {project.retained
-                ? "Retirer de la sélection"
-                : "Retenir ce projet"}
-            </button>
+            {rights.retain ? (
+              <button
+                className={`button ${project.retained ? "secondary" : "primary"}`}
+                disabled={busy}
+                onClick={onToggle}
+              >
+                {project.retained
+                  ? "Retirer de la sélection"
+                  : "Retenir ce projet"}
+              </button>
+            ) : (
+              <small className="muted">
+                Votre rôle ne permet pas de modifier la sélection.
+              </small>
+            )}
           </section>
+          {rights.author && (
+            <MovePanel
+              project={project}
+              spaces={spaces}
+              repository={repository}
+              onChange={onChange}
+            />
+          )}
           <section className="panel resources-panel">
             <div className="section-heading">
               <h2>Ressources</h2>
@@ -1271,10 +1640,14 @@ function ProjectDetail({
                     key={r.id}
                     resource={r}
                     repository={repository}
-                    onDelete={() => {
-                      setError("");
-                      setRemoving(r);
-                    }}
+                    onDelete={
+                      rights.edit
+                        ? () => {
+                            setError("");
+                            setRemoving(r);
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </ul>
@@ -1287,10 +1660,12 @@ function ProjectDetail({
                 </p>
               </div>
             )}
-            <button className="button secondary full" onClick={onResource}>
-              <Plus size={16} />
-              Ajouter une ressource
-            </button>
+            {rights.edit && (
+              <button className="button secondary full" onClick={onResource}>
+                <Plus size={16} />
+                Ajouter une ressource
+              </button>
+            )}
           </section>
         </aside>
       </div>
@@ -1326,6 +1701,61 @@ function ProjectDetail({
     </>
   );
 }
+function ProjectVisual({
+  project,
+  repository,
+  large = false,
+}: {
+  project: Project;
+  repository: Repository;
+  large?: boolean;
+}) {
+  const { url } = useAsset(project.logo_path, repository.assetUrl);
+  return (
+    <div
+      className={`project-visual palette-${project.palette} ${large ? "large" : ""}`}
+    >
+      {url ? (
+        <img src={url} alt={`Logo de ${project.name}`} />
+      ) : (
+        <>
+          <span className="wordmark">
+            {project.name === "Noma"
+              ? "nóma"
+              : project.name.toLocaleLowerCase("fr")}
+          </span>
+          {project.tagline && (
+            <span className="tagline">{project.tagline}</span>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+function Empty({
+  title,
+  text,
+  action,
+  onAction,
+}: {
+  title: string;
+  text: string;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <section className="empty">
+      <div className="empty-icon">
+        <FolderOpen size={32} />
+      </div>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <button className="button primary" onClick={onAction}>
+        {action}
+      </button>
+    </section>
+  );
+}
 function ResourceItem({
   resource,
   repository,
@@ -1333,9 +1763,9 @@ function ResourceItem({
 }: {
   resource: Resource;
   repository: Repository;
-  onDelete: () => void;
+  onDelete?: () => void;
 }) {
-  const { url, failed } = useAsset(resource.storage_path, repository);
+  const { url, failed } = useAsset(resource.storage_path, repository.assetUrl);
   let href = resource.kind === "link" ? (resource.url ?? "") : url;
   try {
     if (resource.kind === "link") href = normalizeLink(href);
@@ -1376,13 +1806,15 @@ function ResourceItem({
                 : `${resource.mime_type === "application/pdf" ? "PDF" : resource.mime_type === "text/plain" ? "Texte" : "DOCX"} / ${readableSize(resource.size_bytes ?? 0)}`}
         </span>
       </div>
-      <button
-        className="icon-button"
-        onClick={onDelete}
-        aria-label={`Supprimer ${resource.title}`}
-      >
-        <X size={16} />
-      </button>
+      {onDelete && (
+        <button
+          className="icon-button"
+          onClick={onDelete}
+          aria-label={`Supprimer ${resource.title}`}
+        >
+          <X size={16} />
+        </button>
+      )}
     </li>
   );
 }
